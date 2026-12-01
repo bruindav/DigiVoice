@@ -146,7 +146,7 @@ Doel: het transcript toont "Spreker 1, Spreker 2, …"; Dave benoemt achteraf wi
 - **Route 2:** sprekerherkenning op de audio. Lokaal in de browser (diarisatiemodel via ONNX/transformers.js) is **aanname A8, te onderzoeken** (beschikbaarheid, snelheid op de A54). Een externe API die audio ontvangt botst met "audio verlaat toestel niet" en kan alleen als bewuste keuze per gesprek, standaard uit.
 
 **US11.1 (M)** Als gebruiker wil ik dat het transcript is ingedeeld in sprekers, zodat ik kan zien wie wat zei.
-- Gegeven route 1 na Stop, als ik "Sprekers inschatten" kies (of automatisch bij het eerste verslag), dan krijgt elk fragment een label "Spreker N".
+- Gegeven route 1, als ik op Stop druk, dan schat de app automatisch de sprekers in (besluit 15; bij het eerste AI-gebruik in dit gesprek verschijnt eerst de AI-toestemming) en krijgt elk fragment een label "Spreker N". "Opnieuw inschatten" blijft handmatig beschikbaar.
 - Gegeven een ingeschat label, dan is het zichtbaar gemarkeerd als **schatting** (bv. stippellijn + "~") totdat ik het bevestig of wijzig.
 - Gegeven het aantal deelnemers uit F1, dan gebruikt de schatting niet meer sprekers dan dat aantal (tenzij onbekend).
 
@@ -362,15 +362,14 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 | 11 | Opdrachtgevers en AI-tools | Daves afweging; app toont herinnering bij Vergadering/Interview |
 | 12 | Taal (nieuwe eis) | NL en EN; verslag in gesprekstaal, optioneel vertalen naar NL; citaten in origineel met vertaling (F12) |
 | 13 | Opname-continuïteit (nieuwe eis) | Must: onderbrekingen voorkomen waar mogelijk, nooit stil stoppen, nooit dataverlies, gaten markeren (F13); native app (route 3) buiten scope |
+| 14 | Confluence-variant | Confluence Cloud (voorlopig niet te testen in echte omgeving) |
+| 15 | Sprekerschatting | Automatisch na afloop van de opname |
+| 16 | Word-huisstijl | Neutraal maar zakelijk |
+| 17 | Hervatten na onderbreking | Automatisch; bij vertrouwelijke gesprekken eerst bevestigen |
 
 ## 10. Open vragen voor Dave
 
-| # | Vraag | Voorstel |
-|---|---|---|
-| 1 | Gebruik je Confluence Cloud of Server/Data Center (bepaalt of wiki-markup nodig is)? | Beide knoppen aanbieden; HTML-plakken als hoofdroute |
-| 2 | Moet de sprekerschatting automatisch na Stop draaien of pas op jouw verzoek? | Op verzoek (knop), en aangeboden bij het eerste verslag; scheelt onnodige AI-aanroepen |
-| 3 | Moet de Word-export een vaste huisstijl hebben (bv. Sogeti- of opdrachtgeversjabloon)? | v1 neutrale opmaak; huisstijl later |
-| 4 | Na terugkeer automatisch hervatten, of altijd eerst bevestigen met "Hervat"? | Automatisch hervatten met duidelijke melding; bij vertrouwelijk gesprek eerst bevestigen |
+Geen open vragen op dit moment.
 
 ## 11. Wijzigingslog
 
@@ -378,3 +377,4 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 |---|---|---|
 | fix-1 | 2026-12-01 | Eerste versie functioneel ontwerp: features F1–F10, verslagsjablonen, privacy & security, route 1 vs 2, NFR's, open vragen |
 | fix-1 | 2026-12-01 | Besluiten open vragen verwerkt, Engels + vertaling, sprekerherkenning (F11, F12, Word/Confluence-export Must, sectie Besluiten); opname-continuïteit (F13, D11, A11–A12, route 3) |
+| fix-1 | 2026-12-01 | Besluiten 14–17 (Confluence Cloud, automatische sprekerschatting, zakelijke Word-stijl, automatisch hervatten) |
