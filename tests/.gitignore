@@ -1,0 +1,4 @@
+# Versie: fix-2
+# Testuitvoer (screenshots, gegenereerde .docx) niet committen
+out/
+__pycache__/
