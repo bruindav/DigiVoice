@@ -12,7 +12,7 @@ Doel: schermen die je tijdens een echt gesprek zonder nadenken bedient. Eén hoo
 ## 1. Schermflow
 
 1. **S0 Start** – kies Demo of Schoon; lijst gesprekken in deze sessie; Wis alles.
-2. **S1 Nieuw gesprek** – formulier + toestemming; bij Start de **checklist** (mobiel) en eventueel **vertrouwelijk-melding**.
+2. **S1 Nieuw gesprek** – snel starten: type (laatst gebruikt) -> vinkje "Iedereen is akkoord met opname" -> Start; rest onder "Meer opties"; eventueel **vertrouwelijk-melding**.
 3. **S2 Opnemen** – grote Start/Stop, timer, live transcript, markeerknoppen, onderbreking/Hervat.
 4. **S3 Gesprek-werkruimte** – tabs **Transcript · Verslag · Vragen · Export** (laptop: Transcript links, rechts Verslag/Vragen/Export).
 5. **S4 Privacy & instellingen** – pseudonimiseren, AI-bevestiging, wissen. Bereikbaar via schildje in de header.
@@ -29,7 +29,7 @@ Doel: schermen die je tijdens een echt gesprek zonder nadenken bedient. Eén hoo
              |  | S1 Nieuw       |--Plak/upload-->+    |
              |  +----------------+           |    |    |
              |    | Start opname             |    |    |
-             |    v  [checklist][vertrouwelijk]   |    |
+             |    v  [vertrouwelijk, indien aan]  |    |
              |  +----------------+  geen spraak   |    |
              |  | S2 Opnemen     |----------> S5 Terugval
              |  +----------------+                |    |
@@ -96,56 +96,87 @@ Mobiel                                 Laptop (gecentreerd, max 720 px)
 +------------------------------------+
 ```
 
-### S1 Nieuw gesprek
-- **Doel:** gesprek vastleggen en toestemming borgen. **Hoofdactie:** `Start opname` (uit tot toestemming aangevinkt, US1.2). Secundair: `Ik heb al een transcript` (naar S5-plakken).
-- **Inhoud (volgorde = invulvolgorde):** Type (4 grote keuzetegels), Titel*, Datum/tijd (voorgevuld), Taal (NL / EN / Automatisch, segmentknop), Deelnemers (naam + optioneel rol, `+ Deelnemer`), Doel/agenda (ingeklapt, optioneel), `Vertrouwelijk gesprek` (vinkje), Toestemming* (vaste tekst, besluit 6).
-- **Contextregels:** bij Vergadering/Interview grijze infobalk "Controleer of de opdrachtgever het gebruik van AI-tools toestaat" (besluit 11). Bij Automatisch: "Live herkenning start in het Nederlands; de app stelt de taal voor na de eerste zinnen" (A10).
-- **States:** fout = rode rand + tekst onder het veld + focus naar eerste fout ("Vul een titel in"); knop uit met uitleg eronder: "Vink eerst toestemming aan".
-- **Na Start:** (1) als Vertrouwelijk: dialoog vertrouwelijk (US1.3) met `Toch opnemen` / `Transcript plakken`; (2) op mobiel: checklist (US13.1); (3) microfoonvraag van de browser; (4) S2.
+### S1 Nieuw gesprek ("Snel starten", besluit Dave 2026-12-01)
+- **Doel:** binnen 2–3 tikken opnemen; alles behalve toestemming kan achteraf. **Hoofdactie:** grote `Start opname` (uit tot het vinkje staat). Secundair: `Ik heb al een transcript` (naar S5-plakken).
+- **Snelle route:** (1) type staat al op het **laatst gebruikte type** (eerste keer: Vergadering) -> eventueel één tik om te wisselen; (2) vinkje `Iedereen is akkoord met opname`; (3) `Start opname`. Dave vraagt de toestemming mondeling; het tijdstip van het vinkje wordt vastgelegd en komt in het verslag.
+- **Zichtbaar:** Type (4 compacte tegels, gekozen tegel met vinkje + rand), toestemmingsvinkje, Start, één regel tip (zie checklist).
+- **"Meer opties" (ingeklapt, onthoudt niet open/dicht):** Titel (placeholder toont de automatische titel), Taal (NL / EN / Automatisch, standaard laatst gebruikt), `Vertrouwelijk gesprek`, Deelnemers (naam + optioneel rol), Doel/agenda, Datum/tijd. Staat er iets ingevuld, dan toont de kop een samenvatting: `Meer opties · EN · vertrouwelijk · 3 deelnemers`.
+- **Automatische titel:** zonder titel `Vergadering 1 dec 14:05` (type + datum + tijd); in S3 bewerkbaar.
+- **Contextregels:** bij Vergadering/Interview één grijze regel onder de tegels "Controleer of de opdrachtgever AI-tools toestaat" (besluit 11), geen extra tik. Bij Automatisch (in Meer opties): "Live herkenning start in het Nederlands; de app stelt de taal voor na de eerste zinnen" (A10).
+- **States:** knop uit met uitleg eronder "Vink eerst aan dat iedereen akkoord is"; er zijn geen andere verplichte velden, dus geen veldfouten.
+- **Na Start:** (1) alleen als Vertrouwelijk aan: dialoog (US1.3) `Toch opnemen` / `Transcript plakken`; (2) microfoonvraag van de browser (alleen eerste keer); (3) S2. Geen verplichte checklist-stap.
 
 ```
-Mobiel                                 Laptop: zelfde formulier, 2 kolommen
-+------------------------------------+ +-----------------------------------------------------------+
-| <  Nieuw gesprek     fix-1 [schild]| | < Nieuw gesprek                                   [schild]|
-+------------------------------------+ +-----------------------------------------------------------+
-| Type *                             | | Type * [Interview][Vergadering][Workshop][1-op-1/tel]     |
-| [Interview  ] [Vergadering]        | | Titel * [______________]   Datum [01-12-2026 14:00]       |
-| [Workshop   ] [1-op-1/tel ]        | | Taal  [NL][EN][Auto]                                      |
-| i Controleer of de opdrachtgever   | | Deelnemers                    | Doel/agenda (optioneel)   |
-|   AI-tools toestaat.               | |  Jan        architect     [x] | [______________________]  |
-| Titel *  [______________________]  | |  Petra      PO            [x] | [______________________]  |
-| Datum    [01-12-2026 14:00]        | |  + Deelnemer                  |                           |
-| Taal     [ NL | EN | Auto ]        | |-----------------------------------------------------------|
-| Deelnemers                         | | [ ] Vertrouwelijk gesprek                                 |
-|  Jan  – architect             [x]  | | [ ] Alle deelnemers zijn geïnformeerd en geven toestemming|
-|  + Deelnemer                       | |     voor opname en AI-verwerking. *                       |
-| > Doel/agenda (optioneel)          | |                  [Ik heb al een transcript] [Start opname]|
-| [ ] Vertrouwelijk gesprek          | +-----------------------------------------------------------+
-| [ ] Alle deelnemers zijn geïnfor-  |
-|     meerd en geven toestemming voor|
-|     opname en AI-verwerking. *     |
-| +--------------------------------+ |
-| |  (o)  Start opname             | |  <- sticky onderaan, uit tot vinkje
-| +--------------------------------+ |
-|  Vink eerst toestemming aan        |
+Mobiel (in 3 tikken: [Vergadering] -> [v] -> Start)
 +------------------------------------+
+| <  Nieuw gesprek     fix-1 [schild]|
++------------------------------------+
+| Soort gesprek                      |
+| [Interview  ] [Vergadering v]      |  <- laatst gebruikt staat aan
+| [Workshop   ] [1-op-1/tel ]        |
+| i Mag dit van de opdrachtgever     |
+|   (AI-tools)?                      |
+|                                    |
+| > Meer opties                      |
+|   titel, taal, deelnemers,         |
+|   vertrouwelijk                    |
+|                                    |
+| Tip: zet Niet storen aan en blijf  |
+| in deze app.            [Meer tips]|
+|------------------------------------|
+| [ ] Iedereen is akkoord met        |
+|     opname                     *   |  <- 48 px, hele regel tikbaar
+| +--------------------------------+ |
+| |       (o)  Start opname        | |  <- sticky onderaan, 64 px
+| +--------------------------------+ |
+|  Ik heb al een transcript          |
++------------------------------------+
+
+Mobiel – "Meer opties" open
+| v Meer opties                      |
+| Titel   [Vergadering 1 dec 14:05_] |  <- placeholder = automatische titel
+| Taal    [ NL | EN | Auto ]        |
+| [ ] Vertrouwelijk gesprek          |
+| Deelnemers (kan ook achteraf)      |
+|  [Naam_______] [Rol (optioneel)_]  |
+|  + Deelnemer                       |
+| Doel/agenda [__________________]   |
+| Datum   [01-12-2026 14:05]         |
 ```
 
-Checklist (mobiel, bottom sheet na Start):
 ```
+Laptop (gecentreerd, max 720 px; Meer opties open in 2 kolommen)
++------------------------------------------------------------------+
+| < Nieuw gesprek                                    fix-1 [schild]|
++------------------------------------------------------------------+
+| Soort gesprek  [Interview][Vergadering v][Workshop][1-op-1/tel]  |
+| i Mag dit van de opdrachtgever (AI-tools)?                       |
+| > Meer opties  (titel, taal, deelnemers, vertrouwelijk)          |
+|   Titel [Vergadering 1 dec 14:05]   | Deelnemers (kan achteraf)  |
+|   Taal  [NL][EN][Auto]              |  Jan    architect     [x]  |
+|   [ ] Vertrouwelijk gesprek         |  + Deelnemer               |
+|   Doel/agenda [________________]    | Datum [01-12-2026 14:05]   |
+|------------------------------------------------------------------|
+| [ ] Iedereen is akkoord met opname *                             |
+|                       Ik heb al een transcript  [ (o) Start opname ]|
++------------------------------------------------------------------+
+```
+
+**Continuïteits-checklist (US13.1) – geen verplichte stap.** Op S1 staat één regel tip; `Meer tips` opent een bottom sheet (mobiel) of popover (laptop) met de vier punten. Eenmalig per tabblad, alleen op mobiel bij de eerste opname, verschijnt in S2 bovenaan een wegklikbare balk "Tip: Niet storen aan · blijf in deze app · scherm aan · aan de lader [x]" – de opname loopt dan al.
+
+```
+Sheet "Meer tips"
 +------------------------------------+
 | Zo loopt de opname niet vast       |
-| [v] Niet storen aan                |
-| [v] Blijf in deze app              |
-| [v] Scherm niet vergrendelen       |
-| [v] Telefoon aan de lader          |
-| [ ] Niet meer tonen op dit toestel |
-|      (onthouden tot je tabblad     |
-|       sluit)                       |
-| [ Annuleer ]       [ Begrepen ]    |
+|  - Zet Niet storen aan             |
+|  - Blijf in deze app               |
+|  - Vergrendel het scherm niet      |
+|  - Leg de telefoon aan de lader    |
+|                        [ Sluiten ] |
 +------------------------------------+
 ```
-De vinkjes zijn een geheugensteun (iconen), geen verplichte checkboxes: één tik op `Begrepen`.
+
+**Achteraf invullen in S3:** titel bewerkbaar in de header van de werkruimte (potlood-icoon, tik = inline bewerken); deelnemers toevoegen en koppelen aan `Spreker N` via de sprekerbalk in tab Transcript (zie hieronder). Bij `Maak verslag` zonder deelnemers geen blokkade, wel de bestaande melding over onbenoemde sprekers.
 
 ### S2 Opnemen
 - **Doel:** opnemen zonder afleiding. **Hoofdactie:** één grote ronde knop (96 px) onderaan in de duimzone: `Stop` tijdens opname, `Hervat opname` na onderbreking/pauze.
@@ -231,6 +262,7 @@ Laptop 1366 px
 - **Doel:** letterlijk teruglezen en corrigeren. **Hoofdactie:** lezen; secundair zoeken.
 - **Fragment-acties:** tik op fragment -> actiebalk eronder: `Bewerk` `Spreker` `Notitie` `Splits` `Voeg samen` (mobiel: icoon+tekst, laptop: hover + toetsenbord). Bewerken inline; `Opslaan`/`Annuleer`; kenmerk `bewerkt`.
 - **Zoeken:** zoekveld in sticky balk, treffers geel gemarkeerd + onderstreept, teller `3/12`, pijlen vorige/volgende; `Vervang overal…` in menu `⋯`.
+- **Titel en deelnemers achteraf:** titel bewerkbaar via potlood in de header. Sprekerbalk heeft `+ Deelnemer` (naam + optioneel rol); deelnemers die in S1 overgeslagen zijn, voeg je hier toe.
 - **Sprekers:** balk met sprekerchips; tik op `Spreker 2` -> sheet met deelnemerslijst + `Nieuwe naam` (US11.2). Per fragment `Spreker` -> zelfde lijst, alleen dat fragment (US11.3). Meerdere selecteren via lang indrukken (S).
 - **Schatting:** label `~Spreker 1` met stippelrand en tekst "(schatting)" bij het eerste voorkomen per blok; verdwijnt na bevestigen/wijzigen. Knop `Alles klopt` bevestigt per spreker.
 - **Notitie:** ingesprongen blok met potlood-icoon, label "Aanvulling", lichte achtergrond, niet cursief (onderscheidbaar zonder kleur).
@@ -415,7 +447,7 @@ Mobiel
 2. *Stop zonder bevestiging, Wis met bevestiging* – stoppen verliest niets; wissen is onomkeerbaar.
 3. *Tabs op mobiel, panelen op laptop vanaf 1024 px* – één hoofdactie per tab; laptop laat verslag naast transcript zien (NFR).
 4. *Word als primaire export* – besluit 4; Confluence direct eronder.
-5. *Checklist als één-tik-sheet, niet als verplichte vinkjes* – snel in een echte situatie; het doel is herinneren.
+5. *Checklist als tip, niet als stap* – starten in 2–3 tikken (besluit "Snel starten"); het doel is herinneren, niet blokkeren.
 6. *Markeerknoppen boven de stopknop, niet ernaast* – voorkomt per ongeluk stoppen bij markeren.
 
 **Tegenstrijdigheden / open punten met `ontwerp.md` (niet stil opgelost)**
@@ -425,4 +457,5 @@ Mobiel
 - **T4 Versienummer in header:** F10 wil `fix-N` altijd grijs in de header; op 360 px tijdens opname past dat niet naast status + timer + schild. Ontwerp toont het daar in S4 en de voettekst. Akkoord?
 - **T5 "Knipperend" onderbroken-status (US13.3):** continu knipperen botst met WCAG 2.2.2. Ontwerp: 5 s pulseren, daarna vast + tekst.
 - **T6 Privacymelding "niets wordt in de cloud bewaard":** klopt voor DigiVoice zelf, maar in route 1 kan audio via de spraakdienst van de browser gaan (A1) en gaat tekst naar Claude (A2). Ontwerp gebruikt "DigiVoice bewaart niets in de cloud" plus uitleg in S4; de kortere zin kan misleiden.
+- **T8 Snel starten (besluit Dave 2026-12-01) vs `ontwerp.md`:** US1.1 noemt titel verplicht en een foutmelding bij lege velden; US1.2 en besluit 6 noemen de vaste tekst "Alle deelnemers zijn geïnformeerd en geven toestemming voor opname en AI-verwerking"; US13.1 toont de checklist verplicht bij Start. Schermontwerp volgt het nieuwe besluit (titel optioneel + automatische titel, vinkje "Iedereen is akkoord met opname", checklist als tip). `ontwerp.md` moet worden bijgewerkt. Let op: de nieuwe tekst noemt **AI-verwerking** niet meer. Dat is een inhoudelijke privacykeuze (AVG-grondslag); de AI-bevestigingsdialoog (US9.2) blijft daarom staan.
 - **T7 Pauze:** US2.1 heeft Pauze, de UI-uitgangspunten noemen alleen start/stop. Pauze is opgenomen als secundaire knop.

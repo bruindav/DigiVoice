@@ -42,20 +42,29 @@ Gesprekken duren maximaal 2 uur, meestal korter.
 Prioriteit volgens MoSCoW (M = Must, S = Should, C = Could, W = Won't in v1).
 
 ### F1 Gesprek starten (M)
-**US1.1** Als gebruiker wil ik een gesprek aanmaken met type, titel, taal, datum en deelnemers, zodat het verslag de juiste kop en structuur krijgt.
-- Gegeven het startscherm, als ik "Nieuw gesprek" kies, dan moet ik een type kiezen (Interview, Vergadering, Workshop/brainstorm, 1-op-1/telefoon); titel is verplicht, datum/tijd wordt vooringevuld met nu.
-- Gegeven het formulier, als ik deelnemers invoer, dan kan ik per deelnemer naam en optioneel rol opgeven (bv. "Jan – architect"). Deze lijst gebruik ik later om sprekers te benoemen (F11).
-- Gegeven een leeg verplicht veld, als ik op Start druk, dan zie ik een duidelijke foutmelding bij dat veld.
+Uitgangspunt (besluit 18 "Snel starten"): een vergadering moet in enkele seconden te starten zijn. **Minimale startflow: type kiezen (vooringevuld) → vinkje "Iedereen is akkoord met opname" → Start.** Al het andere is optioneel en kan achteraf.
 
-**US1.2 (M)** Als gebruiker wil ik vóór de opname vastleggen dat alle deelnemers toestemming gaven, zodat ik AVG-proof werk.
-- Gegeven het startformulier, als het vinkje "Alle deelnemers zijn geïnformeerd en geven toestemming voor opname en AI-verwerking" niet is aangevinkt, dan is de knop "Start opname" uitgeschakeld.
-- Gegeven toestemming, als het verslag wordt gemaakt, dan staat in de kop: "Toestemming opname: ja, vastgelegd op [datum tijd]". De toestemmingstekst is vast (besluit 6).
+**US1.1 (M)** Als gebruiker wil ik een gesprek met zo min mogelijk handelingen starten, zodat ik geen begin van de vergadering mis.
+- Gegeven het startscherm, als ik "Nieuw gesprek" kies, dan is het type (Interview, Vergadering, Workshop/brainstorm, 1-op-1/telefoon) vooringevuld met het laatst gebruikte type (eerste keer: Vergadering) en de taal met de laatst gebruikte (eerste keer: Automatisch). In route 1 geldt "laatst gebruikt" alleen binnen de sessie (besluit 3).
+- Gegeven het startscherm, dan zijn alleen type, het akkoord-vinkje en de knop Start direct zichtbaar; titel, deelnemers, taal, doel/agenda en "Vertrouwelijk" staan onder een ingeklapt blok "Meer opties".
+- Gegeven alleen type + vinkje, als ik op Start druk, dan start de opname direct (zonder extra verplichte schermen) en kan ik in maximaal 3 tikken vanaf het startscherm opnemen.
+- Gegeven geen titel, dan krijgt het gesprek automatisch de titel "[Type] [datum] [tijd]" (bv. "Vergadering 2026-12-01 14:30").
+- Gegeven datum/tijd, dan worden die automatisch vastgelegd op het moment van Start.
 
-**US1.3 (M)** Als gebruiker wil ik aangeven of het gesprek vertrouwelijk is, zodat de app mij waarschuwt over de spraakdienst van de browser (besluit 1).
-- Gegeven route 1, als ik "Vertrouwelijk" aanvink, dan toont de app vóór de opname: "Live spraakherkenning kan audio laten verwerken door de spraakdienst van de browser. Overweeg transcript plakken of route 2." Ik kan bewust doorgaan.
-- Gegeven type Vergadering of Interview, dan toont de app een korte herinnering: "Controleer of de opdrachtgever het gebruik van AI-tools toestaat" (besluit 11).
+**US1.2 (M)** Als gebruiker wil ik titel en deelnemers achteraf kunnen invullen of wijzigen, ook in de werkruimte tijdens of na het gesprek.
+- Gegeven een lopend of afgerond gesprek, als ik de titel wijzig, dan wordt die overal (header, verslag, bestandsnaam export) bijgewerkt.
+- Gegeven de werkruimte, als ik deelnemers toevoeg (naam en optioneel rol, bv. "Jan – architect"), dan kan ik die direct koppelen aan sprekers (F11); namen en rollen werken door in transcript en verslag (bij pseudonimiseren gaat de rol naar Claude, niet de naam).
+- Gegeven een al gegenereerd verslag, als ik namen toevoeg of wijzig, dan wordt het verslag lokaal bijgewerkt zonder nieuwe AI-aanroep.
 
-**US1.4 (S)** Als gebruiker wil ik een optioneel doel/agenda invullen, zodat de AI het verslag beter kan structureren.
+**US1.3 (M)** Als gebruiker wil ik met één vinkje vastleggen dat iedereen mondeling akkoord is met de opname, zodat ik AVG-proof werk zonder vertraging.
+- Gegeven dat Dave mondeling heeft gevraagd of iedereen akkoord is, als het vinkje "Iedereen is akkoord met opname" niet is aangevinkt, dan is de knop Start uitgeschakeld (de enige verplichte handeling naast het type).
+- Gegeven het vinkje, dan legt de app het tijdstip vast; in de kop van het verslag staat: "Toestemming opname: iedereen mondeling akkoord, vastgelegd op [datum tijd]". De tekst is vast (besluit 6); het akkoord omvat ook AI-verwerking (toelichting via info-icoon).
+
+**US1.4 (M)** Als gebruiker wil ik kunnen aangeven dat het gesprek vertrouwelijk is, zonder dat dit de start vertraagt (besluit 1).
+- Gegeven "Meer opties", als ik "Vertrouwelijk" aanvink, dan toont de app vóór de opname: "Live spraakherkenning kan audio laten verwerken door de spraakdienst van de browser. Overweeg transcript plakken of route 2." Ik kan bewust doorgaan. Zonder vinkje verschijnt geen extra scherm.
+- Gegeven type Vergadering of Interview, dan toont de app een niet-blokkerende herinnering (regel op het startscherm, geen pop-up): "Controleer of de opdrachtgever het gebruik van AI-tools toestaat" (besluit 11).
+
+**US1.5 (S)** Als gebruiker wil ik een optioneel doel/agenda invullen (onder "Meer opties" of achteraf), zodat de AI het verslag beter kan structureren.
 
 ### F2 Opnemen met live transcript (M)
 **US2.1** Als gebruiker wil ik dat gesproken tekst live als transcript verschijnt, zodat ik zie dat de opname werkt.
@@ -148,7 +157,7 @@ Doel: het transcript toont "Spreker 1, Spreker 2, …"; Dave benoemt achteraf wi
 **US11.1 (M)** Als gebruiker wil ik dat het transcript is ingedeeld in sprekers, zodat ik kan zien wie wat zei.
 - Gegeven route 1, als ik op Stop druk, dan schat de app automatisch de sprekers in (besluit 15; bij het eerste AI-gebruik in dit gesprek verschijnt eerst de AI-toestemming) en krijgt elk fragment een label "Spreker N". "Opnieuw inschatten" blijft handmatig beschikbaar.
 - Gegeven een ingeschat label, dan is het zichtbaar gemarkeerd als **schatting** (bv. stippellijn + "~") totdat ik het bevestig of wijzig.
-- Gegeven het aantal deelnemers uit F1, dan gebruikt de schatting niet meer sprekers dan dat aantal (tenzij onbekend).
+- Gegeven dat deelnemers zijn ingevoerd (optioneel, F1), dan gebruikt de schatting niet meer sprekers dan dat aantal; zijn ze niet ingevoerd, dan bepaalt de schatting het aantal zelf.
 
 **US11.2 (M)** Als gebruiker wil ik sprekers achteraf benoemen, zodat het transcript en verslag kloppen.
 - Gegeven "Spreker 2", als ik die koppel aan een deelnemer uit de lijst (of een nieuwe naam), dan wordt overal in transcript en verslag "Spreker 2" vervangen door die naam.
@@ -188,7 +197,7 @@ Doel: de opname mag niet ongemerkt mislukken doordat een andere app op de voorgr
 **Haalbaarheid (eerlijk):** een webpagina kan op Android/iOS **niet garanderen** dat ze op de achtergrond blijft opnemen. In route 1 stopt `dictation` zodra de pagina verborgen raakt (status `idle`, reden `hidden`). Ook een PWA met MediaRecorder (route 2) wordt door het besturingssysteem vaak gepauzeerd. Echte achtergrondopname vraagt een native app (route 3, buiten scope). Deze feature **beperkt de kans** op onderbreking en zorgt dat een onderbreking **nooit stil en nooit met dataverlies** gebeurt.
 
 **US13.1 (M)** Als gebruiker wil ik vóór de start weten hoe ik onderbrekingen voorkom.
-- Gegeven het startscherm op een telefoon, als ik op "Start opname" druk, dan toont de app een korte checklist: niet-storen-modus aan, app niet verlaten, scherm niet vergrendelen, telefoon aan de lader. Ik bevestig met "Begrepen" (optie "Niet meer tonen" per apparaat, alleen in geheugen in route 1).
+- Gegeven het startscherm op een telefoon, dan toont de app de checklist (niet-storen-modus aan, app niet verlaten, scherm niet vergrendelen, telefoon aan de lader) als ingeklapte, niet-blokkerende tip; alleen bij de eerste opname in een sessie klapt hij één keer open (besluit 18). Start is nooit afhankelijk van het bevestigen van de checklist.
 
 **US13.2 (M)** Als gebruiker wil ik dat het scherm aan blijft tijdens de opname.
 - Gegeven een lopende opname, dan vraagt de app een Wake Lock aan (**aanname A11**: werkt in de artifact-sandbox) en vraagt die opnieuw aan na terugkeer.
@@ -254,7 +263,7 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 - Wel: route 1 alleen in het geheugen van de tab (besluit 3). Route 2: IndexedDB op het toestel, met wis-knop en optionele bewaartermijn.
 
 ### 5.3 Toestemming, pseudonimiseren, wissen
-- Toestemming: verplicht vinkje met vaste tekst (F1); tijdstempel in verslag.
+- Toestemming: Dave vraagt mondeling; verplicht vinkje "Iedereen is akkoord met opname" (F1, US1.3); tijdstempel in verslag.
 - Pseudonimiseren standaard aan (besluit 2): deelnemers en benoemde sprekers → rol/"Deelnemer A" vóór verzending. Namen die alleen in het gesprek vallen worden in v1 niet herkend.
 - Wissen: per gesprek en "Wis alles" (F7).
 
@@ -271,7 +280,7 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 | D7 | API-key gelekt (route 2) | Key alleen lokaal, nooit in repo of export; bestedingslimiet adviseren |
 | D8 | AI verzint inhoud of spreker | AI-regels §4, [onzeker]- en schatting-markering, bronverwijzing, disclaimer, menselijke controle |
 | D9 | Kwaadaardig uploadbestand | Alleen tekstformaten, max. 2 MB, lezen als tekst |
-| D10 | Audio van vertrouwelijk gesprek naar spraakdienst browser | Vinkje "Vertrouwelijk" met waarschuwing (US1.3); alternatief plakken; route 2 |
+| D10 | Audio van vertrouwelijk gesprek naar spraakdienst browser | Vinkje "Vertrouwelijk" met waarschuwing (US1.4); alternatief plakken; route 2 |
 | D11 | **Opname onderbroken** door andere app/scherm uit → gat in transcript, onvolledig of misleidend verslag | F13: checklist vooraf, Wake Lock, nooit stil stoppen, hervatten, onderbreking gemarkeerd in transcript en verslag, AI-regel 11, tekst blijft behouden |
 
 ### 5.5 AVG-aandachtspunten
@@ -349,7 +358,7 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 
 | # | Onderwerp | Besluit (Dave, 2026-12-01) |
 |---|---|---|
-| 1 | Spraakdienst browser (A1) | Geaccepteerd voor niet-gevoelige gesprekken; melding in app bij vertrouwelijke gesprekken (US1.3); route 2 op termijn |
+| 1 | Spraakdienst browser (A1) | Geaccepteerd voor niet-gevoelige gesprekken; melding in app bij vertrouwelijke gesprekken (US1.4); route 2 op termijn |
 | 2 | Pseudonimiseren | Standaard aan |
 | 3 | Opslag route 1 | Alleen in geheugen; waarschuwing bij sluiten + exportknop |
 | 4 | Exportformaten | Word (.docx) en Confluence = Must; kopiëren als platte tekst blijft (F6) |
@@ -366,6 +375,7 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 | 15 | Sprekerschatting | Automatisch na afloop van de opname |
 | 16 | Word-huisstijl | Neutraal maar zakelijk |
 | 17 | Hervatten na onderbreking | Automatisch; bij vertrouwelijke gesprekken eerst bevestigen |
+| 18 | Snel starten | Minimale startflow: type (laatst gebruikt) → vinkje "Iedereen is akkoord met opname" (mondeling gevraagd, tijdstip in verslag) → Start. Titel en deelnemers optioneel, achteraf in te vullen; automatische titel type + datum + tijd; taal standaard Automatisch/laatst gebruikt; vertrouwelijk en checklist ingeklapt/niet-blokkerend (F1) |
 
 ## 10. Open vragen voor Dave
 
@@ -378,3 +388,4 @@ Geen open vragen op dit moment.
 | fix-1 | 2026-12-01 | Eerste versie functioneel ontwerp: features F1–F10, verslagsjablonen, privacy & security, route 1 vs 2, NFR's, open vragen |
 | fix-1 | 2026-12-01 | Besluiten open vragen verwerkt, Engels + vertaling, sprekerherkenning (F11, F12, Word/Confluence-export Must, sectie Besluiten); opname-continuïteit (F13, D11, A11–A12, route 3) |
 | fix-1 | 2026-12-01 | Besluiten 14–17 (Confluence Cloud, automatische sprekerschatting, zakelijke Word-stijl, automatisch hervatten) |
+| fix-1 | 2026-12-01 | Besluit 18 "Snel starten": F1 herschreven (minimale startflow, titel/deelnemers optioneel en achteraf, automatische titel, één akkoord-vinkje), US13.1 checklist niet-blokkerend, US11.1 deelnemersaantal optioneel |
