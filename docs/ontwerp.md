@@ -117,7 +117,6 @@ Uitgangspunt (besluit 18 "Snel starten"): een vergadering moet in enkele seconde
 
 **US6.3 (M)** Als gebruiker wil ik het verslag in **Confluence** zetten zonder opmaak opnieuw te doen. Voorstel, twee knoppen:
 - **"Kopieer voor Confluence"** (hoofdroute): zet het verslag als opgemaakte HTML (koppen, lijsten, tabellen) op het klembord. Gegeven Confluence Cloud, als ik in de editor plak, dan blijven koppen, opsommingen en de actietabel behouden.
-- **"Kopieer als wiki-markup"** (terugval, voor Confluence Server/Data Center via *Invoegen → Markup*): `h2.`-koppen, `*`-lijsten, `||kop||`-tabellen.
 - Gegeven dat opgemaakt kopiëren in de sandbox niet werkt (A7), dan toont de app het opgemaakte verslag geselecteerd met de instructie "Druk op Ctrl+C".
 
 **US6.4 (S)** Transcript downloaden als .txt en verslag als .md.
@@ -376,6 +375,10 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 | 16 | Word-huisstijl | Neutraal maar zakelijk |
 | 17 | Hervatten na onderbreking | Automatisch; bij vertrouwelijke gesprekken eerst bevestigen |
 | 18 | Snel starten | Minimale startflow: type (laatst gebruikt) → vinkje "Iedereen is akkoord met opname" (mondeling gevraagd, tijdstip in verslag) → Start. Titel en deelnemers optioneel, achteraf in te vullen; automatische titel type + datum + tijd; taal standaard Automatisch/laatst gebruikt; vertrouwelijk en checklist ingeklapt/niet-blokkerend (F1) |
+| 19 | AI noemen in akkoord-vinkje | Voorlopig niet; later toevoegen als het nodig blijkt |
+| 20 | Confluence wiki-markup | Geschrapt; alleen opgemaakt kopiëren voor Confluence Cloud |
+| 21 | Versienummer mobiel tijdens opname | Niet in header; wel in Instellingen en onderaan het scherm |
+| 22 | Privacytekst | "DigiVoice bewaart niets in de cloud", uitleg dataverwerking in Instellingen (voorstel, nog te bevestigen door Dave) |
 
 ## 10. Open vragen voor Dave
 
@@ -389,3 +392,4 @@ Geen open vragen op dit moment.
 | fix-1 | 2026-12-01 | Besluiten open vragen verwerkt, Engels + vertaling, sprekerherkenning (F11, F12, Word/Confluence-export Must, sectie Besluiten); opname-continuïteit (F13, D11, A11–A12, route 3) |
 | fix-1 | 2026-12-01 | Besluiten 14–17 (Confluence Cloud, automatische sprekerschatting, zakelijke Word-stijl, automatisch hervatten) |
 | fix-1 | 2026-12-01 | Besluit 18 "Snel starten": F1 herschreven (minimale startflow, titel/deelnemers optioneel en achteraf, automatische titel, één akkoord-vinkje), US13.1 checklist niet-blokkerend, US11.1 deelnemersaantal optioneel |
+| fix-1 | 2026-12-01 | Besluiten 19–22 (akkoord-vinkje zonder AI-vermelding, wiki-markup geschrapt, versienummer mobiel, privacytekst) |

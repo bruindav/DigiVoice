@@ -350,7 +350,6 @@ Mobiel – Vragen
   2. `Kopieer voor Confluence` – zet opgemaakt verslag op klembord; toast "Gekopieerd. Plak in Confluence met Ctrl+V". Terugval (A7): verslag verschijnt geselecteerd met "Druk op Ctrl+C".
   3. `Kopieer als tekst`
   4. `Download verslag (.md)` · `Download transcript (.txt)`
-  5. In `⋯ Meer`: `Kopieer als wiki-markup` (zie T3).
 - Bestandsnaam zichtbaar: `2026-12-01 Overleg planning – verslag.docx`.
 - **States:** geen verslag (Word/Confluence/md uit, uitleg "Maak eerst een verslag"; transcript.txt kan wel); bezig ("Word-bestand maken…"); fout ("Downloaden lukte niet. [Kopieer als tekst] als alternatief"); klaar (badge `Niet geëxporteerd` verdwijnt, vinkje "Geëxporteerd 14:52").
 - Onderaan: `Wis dit gesprek` (secundair, rode tekstknop).
@@ -453,7 +452,7 @@ Mobiel
 **Tegenstrijdigheden / open punten met `ontwerp.md` (niet stil opgelost)**
 - **T1 Sprekerschatting:** US11.1 zegt "als ik 'Sprekers inschatten' kies (of automatisch bij het eerste verslag)", besluit 15 zegt "automatisch na afloop van de opname". Ontwerp volgt besluit 15; US11.1 moet worden bijgewerkt. Gevolg: direct na Stop verschijnt de AI-bevestiging, ook als je alleen wilt teruglezen.
 - **T2 Waarschuwing bij sluiten:** de opdracht vraagt eigen dialogen i.p.v. browser-dialogs, maar bij tab sluiten/verversen is alleen de `beforeunload`-melding van de browser mogelijk (tekst niet aanpasbaar). Eigen in-page waarschuwingen vullen dit aan.
-- **T3 Confluence wiki-markup:** US6.3 noemt wiki-markup als terugval voor Server/Data Center; besluit 14 kiest Confluence Cloud. Ontwerp verstopt wiki-markup onder `⋯ Meer`. Schrappen?
+- **T3 Confluence wiki-markup:** opgelost, besluit 20: geschrapt.
 - **T4 Versienummer in header:** F10 wil `fix-N` altijd grijs in de header; op 360 px tijdens opname past dat niet naast status + timer + schild. Ontwerp toont het daar in S4 en de voettekst. Akkoord?
 - **T5 "Knipperend" onderbroken-status (US13.3):** continu knipperen botst met WCAG 2.2.2. Ontwerp: 5 s pulseren, daarna vast + tekst.
 - **T6 Privacymelding "niets wordt in de cloud bewaard":** klopt voor DigiVoice zelf, maar in route 1 kan audio via de spraakdienst van de browser gaan (A1) en gaat tekst naar Claude (A2). Ontwerp gebruikt "DigiVoice bewaart niets in de cloud" plus uitleg in S4; de kortere zin kan misleiden.
