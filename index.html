@@ -1,11 +1,11 @@
-<!DOCTYPE html><!-- Versie: fix-2 -->
+<!DOCTYPE html><!-- Versie: fix-3 -->
 <html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DigiVoice</title>
 <style>
-/* Versie: fix-2 – geen externe fonts, systeemfont (schermen.md §5) */
+/* Versie: fix-3 – geen externe fonts, systeemfont (schermen.md §5) */
 :root{color-scheme:light dark;
   --bg:light-dark(#FFFFFF,#121417);--surface:light-dark(#F3F5F7,#1E2227);--surface2:light-dark(#E8ECF0,#272C33);
   --text:light-dark(#1B1F24,#E6E8EB);--muted:light-dark(#5A6470,#A4ADB8);--border:light-dark(#C9D0D8,#3A414A);
@@ -17,7 +17,7 @@
 :root[data-theme="dark"]{color-scheme:dark}
 *{box-sizing:border-box}
 html,body{margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;display:flex;flex-direction:column}
+body{background:var(--bg);color:var(--text);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:var(--vh100,100vh);display:flex;flex-direction:column}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
 .sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
@@ -39,9 +39,14 @@ header.app{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1
 @media (prefers-reduced-motion:reduce){.status.pulse{animation:none}*{scroll-behavior:auto!important}}
 .dot{width:12px;height:12px;border-radius:50%;background:currentColor;display:inline-block}
 .iconbtn{position:relative;min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;background:transparent;border-radius:8px;cursor:pointer;color:var(--text)}
+.iconbtn.aa{font-weight:800;font-size:18px}
 .iconbtn:hover{background:var(--surface)}
 .iconbtn .badge{position:absolute;top:8px;right:8px;width:10px;height:10px;border-radius:50%;background:var(--danger);border:2px solid var(--bg)}
-@media (max-width:420px){.hbar{gap:4px;padding:0 2px 0 4px}.status{padding:3px 6px;font-size:15px;gap:4px}.demo-badge{padding:1px 5px;font-size:11px;letter-spacing:0}.ver{font-size:12px}.brand{font-size:17px}}
+html.lay-xs .hbar{gap:4px;padding:0 2px 0 4px}
+html.lay-xs .status{padding:3px 6px;font-size:15px;gap:4px}
+html.lay-xs .demo-badge{padding:1px 5px;font-size:11px;letter-spacing:0}
+html.lay-xs .ver{font-size:12px}
+html.lay-xs .brand{font-size:17px}
 .privline{font-size:13px;color:var(--muted);padding:2px 12px 6px;max-width:1600px;margin:0 auto;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}
 .privline .warnword{color:var(--warn);font-weight:600}
 .linkbtn{background:none;border:0;padding:0 4px;min-height:32px;color:var(--accent);text-decoration:underline;cursor:pointer;font-size:inherit}
@@ -83,14 +88,14 @@ textarea{min-height:88px;resize:vertical}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);font-weight:700}
 .seg button+button{border-left:1px solid var(--muted)}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-@media (min-width:720px){.tiles{grid-template-columns:repeat(4,1fr)}}
+html.lay-mid .tiles{grid-template-columns:repeat(4,1fr)}
 .tile{min-height:56px;border:2px solid var(--border);border-radius:var(--radius);background:var(--bg);cursor:pointer;padding:8px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}
 .tile[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
 .tile[aria-checked="true"]::before{content:"✓";color:var(--accent);font-weight:800}
 details.more{border:1px solid var(--border);border-radius:var(--radius);margin:10px 0}
 details.more>summary{min-height:48px;padding:10px 12px;cursor:pointer;font-weight:600}
 details.more>div{padding:0 12px 12px}
-@media (min-width:720px){.moregrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}}
+html.lay-mid .moregrid{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 .sticky-bottom{position:sticky;bottom:0;background:var(--bg);padding:10px 0 6px;border-top:1px solid var(--border);z-index:5}
 .modecards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
 .modecard{border:2px solid var(--border);border-radius:var(--radius);background:var(--bg);padding:14px 10px;cursor:pointer;text-align:center;min-height:88px}
@@ -105,17 +110,18 @@ details.more>div{padding:0 12px 12px}
 .tag.ok{border-color:var(--ok);color:var(--ok)}
 /* ---------- Opnemen ---------- */
 .rec-wrap{display:grid;gap:12px}
-@media (min-width:1024px){.rec-wrap{grid-template-columns:1fr 320px}}
-.live{min-height:40vh;max-height:calc(100vh - 340px);overflow:auto;background:var(--surface);border-radius:var(--radius);padding:10px 12px;font-size:17px}
-@media (min-width:1024px){.live{max-height:calc(100vh - 200px);min-height:60vh}}
+html.lay-wide .rec-wrap{grid-template-columns:1fr 320px}
+.live{min-height:calc(var(--vh100,100vh)*.4);max-height:calc(var(--vh100,100vh) - 340px);overflow:auto;background:var(--surface);border-radius:var(--radius);padding:10px 12px;font-size:17px}
+html.lay-wide .live{max-height:calc(var(--vh100,100vh) - 200px);min-height:calc(var(--vh100,100vh)*.6)}
 .live .ln{margin:6px 0}
 .live .partial{color:var(--muted);font-style:italic}
 .rec-controls{position:sticky;bottom:0;background:var(--bg);padding:8px 0;border-top:1px solid var(--border);z-index:5}
-@media (min-width:1024px){.rec-controls{position:static;border:0}}
+html.lay-wide .rec-controls{position:static;border:0}
 .marks{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .marks .btn{min-height:48px;padding:4px 6px}
 .mainctl{display:flex;align-items:center;justify-content:space-around;gap:8px}
-@media (min-width:1024px){.marks{grid-template-columns:1fr}.mainctl{flex-direction:column}}
+html.lay-wide .marks{grid-template-columns:1fr}
+html.lay-wide .mainctl{flex-direction:column}
 .roundbtn{width:96px;height:96px;border-radius:50%;border:0;background:var(--danger);color:var(--on-danger);font-weight:800;font-size:18px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .roundbtn.go{background:var(--accent);color:var(--on-accent)}
 .roundbtn .sq{width:22px;height:22px;background:currentColor;border-radius:3px}
@@ -130,15 +136,13 @@ details.more>div{padding:0 12px 12px}
 .tabs button[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 .ws{display:block}
 .ws-left,.ws-right{min-width:0}
-@media (min-width:1024px){
-  .ws{display:grid;grid-template-columns:55% 45%;gap:16px}
-  .ws-left,.ws-right{height:calc(100vh - 150px);overflow:auto;padding-right:6px}
-  .tabs .tab-transcript{display:none}
-  .tabs{top:0}
-  .ws-left .tpane{display:block!important}
-}
+html.lay-wide .ws{display:grid;grid-template-columns:55% 45%;gap:16px}
+html.lay-wide .ws-left,html.lay-wide .ws-right{height:calc(var(--vh100,100vh) - 150px);overflow:auto;padding-right:6px}
+html.lay-wide .tabs .tab-transcript{display:none}
+html.lay-wide .tabs{top:0}
+html.lay-wide .ws-left .tpane{display:block!important}
 .toolbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 0;position:sticky;top:calc(var(--hdr) + 50px);background:var(--bg);z-index:8}
-@media (min-width:1024px){.toolbar{top:0}}
+html.lay-wide .toolbar{top:0}
 .toolbar input[type=search]{flex:1 1 160px;width:auto}
 .spkbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0 8px}
 .chip{min-height:44px;padding:4px 12px;border-radius:999px;border:2px solid var(--border);background:var(--bg);cursor:pointer;font-weight:600}
@@ -148,7 +152,7 @@ details.more>div{padding:0 12px 12px}
 .frag.flash{background:var(--warn-bg)}
 .fraghead{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:14px}
 .fragtext{font-size:17px;margin:2px 0 0;cursor:pointer;white-space:pre-wrap;overflow-wrap:anywhere}
-@media (min-width:1024px){.fragtext{font-size:16px}}
+html.lay-wide .fragtext{font-size:16px}
 .ts{font-family:ui-monospace,Consolas,monospace;font-size:14px;color:var(--muted)}
 button.ts{background:none;border:1px solid var(--border);border-radius:6px;cursor:pointer;color:var(--accent);padding:0 4px;min-height:28px}
 .spk{font-weight:700}
@@ -179,22 +183,28 @@ mark.hit.cur{outline:2px solid var(--warn)}
 .askbar{position:sticky;bottom:0;background:var(--bg);padding:8px 0;display:flex;gap:8px;border-top:1px solid var(--border)}
 .askbar input{flex:1}
 .bottombar{position:sticky;bottom:0;background:var(--bg);padding:8px 0;border-top:1px solid var(--border);display:flex;gap:8px;z-index:6}
-@media (min-width:1024px){.bottombar.mobile-only{display:none}}
+html.lay-wide .bottombar.mobile-only{display:none}
 .progress{display:flex;gap:8px;align-items:center;padding:8px 10px;background:var(--surface);border-radius:8px;margin:6px 0}
 /* ---------- Dialogen en toasts ---------- */
-dialog{border:1px solid var(--border);border-radius:14px;padding:0;max-width:min(560px,calc(100vw - 24px));width:100%;background:var(--bg);color:var(--text)}
+dialog{border:1px solid var(--border);border-radius:14px;padding:0;max-width:min(560px,calc(var(--vw100,100vw) - 24px));width:100%;background:var(--bg);color:var(--text)}
 dialog::backdrop{background:rgba(0,0,0,.5)}
-.dlg{padding:16px;max-height:calc(100vh - 48px);overflow:auto}
+.dlg{padding:16px;max-height:calc(var(--vh100,100vh) - 48px);overflow:auto}
 .dlg h2{font-size:19px}
 .dlg .btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:14px}
 .preview{white-space:pre-wrap;font-size:14px;background:var(--surface);padding:8px;border-radius:6px;max-height:160px;overflow:auto}
-#toasts{position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:100;display:flex;flex-direction:column;gap:8px;width:min(480px,calc(100vw - 24px))}
+#toasts{position:fixed;left:50%;transform:translateX(-50%);top:64px;z-index:100;display:flex;flex-direction:column;gap:8px;width:min(480px,calc(var(--vw100,100vw) - 24px))}
 .toast{background:var(--text);color:var(--bg);padding:10px 14px;border-radius:10px;display:flex;gap:10px;align-items:center;justify-content:space-between;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 .toast button{background:none;border:1px solid currentColor;color:inherit;border-radius:8px;min-height:40px;padding:2px 10px;cursor:pointer;font-weight:600}
 .notice.row{flex-wrap:nowrap}
-@media (min-width:1024px){#toasts{top:auto;bottom:16px}}
+html.lay-wide #toasts{top:auto;bottom:16px}
+.palettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.palbtn{min-height:56px;display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid var(--border);border-radius:var(--radius);background:var(--bg);color:var(--text);cursor:pointer;font-weight:600;text-align:left}
+.palbtn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.palbtn[aria-pressed="true"]::after{content:"✓";margin-left:auto;color:var(--accent)}
+.swatches{display:inline-flex;border:1px solid var(--muted);border-radius:6px;overflow:hidden;flex:none}
+.sw{width:14px;height:28px;display:block}
 .settings section{margin:14px 0}
-.copyarea{white-space:pre-wrap;max-height:50vh;overflow:auto;border:1px solid var(--border);padding:10px;border-radius:8px;background:var(--bg)}
+.copyarea{white-space:pre-wrap;max-height:calc(var(--vh100,100vh)*.5);overflow:auto;border:1px solid var(--border);padding:10px;border-radius:8px;background:var(--bg)}
 </style>
 </head>
 <body>
@@ -206,10 +216,10 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <div id="toasts" aria-live="polite"></div>
 <dialog id="dlg" aria-modal="true"></dialog>
 <script>
-// Versie: fix-2
+// Versie: fix-3
 {
 'use strict';
-const VERSION = 'fix-2';
+const VERSION = 'fix-3';
 
 /* =====================================================================
    1. Hulpfuncties (DOM altijd via textContent – nooit innerHTML met data)
@@ -277,7 +287,7 @@ function safeFile(s) { return String(s).replace(/[\\/:*?"<>|\u0000-\u001F]/g, ''
 function parseTimeStr(s) { const p = s.split(':').map(Number); if (p.some(isNaN)) return null; return (p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p[0] * 60 + p[1]) * 1000; }
 
 /* =====================================================================
-   2. Toestand (alleen in geheugen – besluit 3; geen localStorage)
+   2. Toestand (alleen in geheugen – besluit 3; gespreksdata nooit in localStorage; alleen palet en tekstgrootte, zie sectie 20)
    ===================================================================== */
 const TYPES = {
   vergadering: { nl: 'Vergadering', en: 'Meeting' },
@@ -292,7 +302,7 @@ const state = {
   screen: 's0', currentId: null,
   tab: 'transcript', rightTab: 'verslag',
   last: { type: 'vergadering', lang: 'auto' },   // laatst gebruikt, alleen deze sessie
-  settings: { pseudo: true, aiConfirm: 'first', checklist: true, theme: 'system' },
+  settings: { pseudo: true, aiConfirm: 'first', checklist: true, palette: 'system', textSize: 'auto' },
   checklistShown: false,
   draft: null,             // S1/S5-formulier
   caps: { dictation: undefined, sample: undefined, downloads: undefined, dictationDenied: false, sampleDenied: false },
@@ -928,8 +938,9 @@ function toast(msg, opt = {}) {
   box.append(t); setTimeout(() => t.remove(), opt.ms || 5000);
 }
 function announce(msg, assertive) { const el = $(assertive ? '#live-assert' : '#live-polite'); el.textContent = ''; setTimeout(() => { el.textContent = msg; }, 30); }
-const isWide = () => window.matchMedia('(min-width:1024px)').matches;
-const isNarrow = () => window.matchMedia('(max-width:599px)').matches;
+// Breekpunten op de effectieve breedte (na zoom), niet op de layout-viewport van de iframe (fix-3)
+const isWide = () => effWidth() >= 1024;
+const isNarrow = () => effWidth() <= 599;
 
 /* =====================================================================
    12. Navigatie
@@ -981,6 +992,7 @@ function renderHeader() {
     recNarrow ? null : h('span', { class: 'ver', text: VERSION, title: 'Versie' }),
     state.mode === 'demo' ? h('span', { class: 'demo-badge', text: 'DEMO' }) : null,
     h('span', { class: 'hspacer' }),
+    state.screen === 's0' ? h('button', { type: 'button', class: 'iconbtn aa', id: 'aabtn', 'aria-label': `Tekstgrootte: ${TEXT_SIZES[state.settings.textSize].label}. Tik om te wijzigen`, title: 'Tekstgrootte', onclick: cycleTextSize }, h('span', { 'aria-hidden': 'true', text: 'Aa' })) : null,
     h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Privacy en instellingen' + (anyUnexported() ? ' (er zijn niet-geëxporteerde gegevens)' : ''), onclick: () => go('s4') }, icon('shield'), anyUnexported() ? h('span', { class: 'badge', 'aria-hidden': 'true' }) : null));
   const nodes = [bar];
   if (inConv) {
@@ -1815,19 +1827,72 @@ ${tx}
 /* =====================================================================
    20. S4 Privacy & instellingen
    ===================================================================== */
-let hostTheme = document.documentElement.getAttribute('data-theme');
-let appliedTheme = hostTheme;   // laatst door DigiVoice gezette waarde
-new MutationObserver(() => {
-  const v = document.documentElement.getAttribute('data-theme');
-  if (v === appliedTheme) return;            // eigen wijziging
-  hostTheme = v; appliedTheme = v;           // wijziging door de host (Claude)
-  if (state.settings.theme !== 'system') applyTheme();
-}).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-function applyTheme() {
-  const t = state.settings.theme; const el = document.documentElement;
-  appliedTheme = t === 'system' ? hostTheme : t;
-  if (appliedTheme) el.setAttribute('data-theme', appliedTheme); else el.removeAttribute('data-theme');
+/* ---------- Kleurpalet en tekstgrootte (fix-3) ----------
+   Alleen deze twee voorkeuren mogen in localStorage (geen gespreksdata; besluit 3 gaat over gespreksdata). */
+const PALETTES = {
+  licht: { label: 'Licht', scheme: 'light', v: { 'bg': '#FFFFFF', 'surface': '#F3F5F7', 'surface2': '#E8ECF0', 'text': '#1B1F24', 'muted': '#5A6470', 'border': '#C9D0D8', 'accent': '#0B5CAD', 'on-accent': '#FFFFFF', 'accent-soft': '#E3EEFA', 'danger': '#C62828', 'on-danger': '#FFFFFF', 'danger-soft': '#FDECEC', 'warn': '#8A5300', 'warn-bg': '#FFF3C4', 'ok': '#1E6B34', 'focus': '#0B5CAD' } },
+  nacht: { label: 'Nacht', scheme: 'dark', v: { 'bg': '#121417', 'surface': '#1E2227', 'surface2': '#272C33', 'text': '#E6E8EB', 'muted': '#A4ADB8', 'border': '#3A414A', 'accent': '#7DB3F0', 'on-accent': '#0B1A2B', 'accent-soft': '#1D2D40', 'danger': '#FF6B6B', 'on-danger': '#1A0606', 'danger-soft': '#3A1C1C', 'warn': '#F0B35A', 'warn-bg': '#4A3F12', 'ok': '#7BD88F', 'focus': '#7DB3F0' } },
+  zee: { label: 'Zee', scheme: 'dark', v: { 'bg': '#0F2A3D', 'surface': '#163650', 'surface2': '#1D4262', 'text': '#EAF4F8', 'muted': '#A9C6D4', 'border': '#3A6584', 'accent': '#4FC3D9', 'on-accent': '#04202B', 'accent-soft': '#1B4A62', 'danger': '#FF8F87', 'on-danger': '#2A0806', 'danger-soft': '#4A2433', 'warn': '#FFC870', 'warn-bg': '#4A3D14', 'ok': '#8EE0A0', 'focus': '#FFE08A' } },
+  zand: { label: 'Zand', scheme: 'light', v: { 'bg': '#F7F1E8', 'surface': '#EFE6D8', 'surface2': '#E5D9C6', 'text': '#2B2420', 'muted': '#65584D', 'border': '#C2B199', 'accent': '#A54A22', 'on-accent': '#FFFFFF', 'accent-soft': '#F3DDCF', 'danger': '#A8231B', 'on-danger': '#FFFFFF', 'danger-soft': '#F7DEDA', 'warn': '#744600', 'warn-bg': '#FBE7B0', 'ok': '#2B652B', 'focus': '#A54A22' } },
+  lavendel: { label: 'Lavendel', scheme: 'light', v: { 'bg': '#F5F3FB', 'surface': '#EAE6F6', 'surface2': '#DED8F0', 'text': '#221E33', 'muted': '#575170', 'border': '#BFB6DC', 'accent': '#5B3FB3', 'on-accent': '#FFFFFF', 'accent-soft': '#E2D9F7', 'danger': '#AE2420', 'on-danger': '#FFFFFF', 'danger-soft': '#F8E0DF', 'warn': '#744600', 'warn-bg': '#FBE9B8', 'ok': '#2B653A', 'focus': '#5B3FB3' } },
+  contrast: { label: 'Hoog contrast', scheme: 'dark', v: { 'bg': '#000000', 'surface': '#121212', 'surface2': '#1E1E1E', 'text': '#FFFFFF', 'muted': '#E0E0E0', 'border': '#FFFFFF', 'accent': '#FFD400', 'on-accent': '#000000', 'accent-soft': '#3A3000', 'danger': '#FF6E6E', 'on-danger': '#000000', 'danger-soft': '#3D0000', 'warn': '#FFA94D', 'warn-bg': '#3D2600', 'ok': '#7CFC8A', 'focus': '#00E5FF' } },
+};
+// Eén <style> met de paletregels, opgebouwd uit bovenstaande vaste waarden (geen gebruikersdata)
+(() => {
+  const css = Object.entries(PALETTES).map(([k, p]) => `:root[data-palette="${k}"]{color-scheme:${p.scheme};${Object.entries(p.v).map(([n, c]) => `--${n}:${c}`).join(';')}}`).join('\n');
+  const st = document.createElement('style'); st.id = 'palettes'; st.textContent = css; document.head.append(st);
+})();
+const PREF_KEY = 'digivoice.voorkeuren';
+const TEXT_SIZES = { auto: { label: 'Auto', f: 1 }, normal: { label: 'Normaal', f: 1 }, large: { label: 'Groot', f: 1.25 }, xl: { label: 'Extra groot', f: 1.5 } };
+function loadPrefs() {
+  try {
+    const raw = window.localStorage && localStorage.getItem(PREF_KEY); if (!raw) return;
+    const o = JSON.parse(raw);
+    if (o && (o.palette === 'system' || PALETTES[o.palette])) state.settings.palette = o.palette;
+    if (o && TEXT_SIZES[o.textSize]) state.settings.textSize = o.textSize;
+  } catch (e) { /* sandbox zonder localStorage: dan alleen voor deze sessie */ }
 }
+function savePrefs() {
+  try { localStorage.setItem(PREF_KEY, JSON.stringify({ palette: state.settings.palette, textSize: state.settings.textSize })); } catch (e) { /* niet beschikbaar */ }
+}
+function applyPalette() {
+  const p = state.settings.palette; const el = document.documentElement;
+  if (p === 'system' || !PALETTES[p]) el.removeAttribute('data-palette');   // data-theme van de host blijft werken
+  else el.setAttribute('data-palette', p);
+}
+function setPalette(p) { state.settings.palette = p; applyPalette(); savePrefs(); }
+function setTextSize(t) { state.settings.textSize = t; savePrefs(); applyScale(true); }
+function cycleTextSize() {
+  const order = ['auto', 'large', 'xl', 'normal']; const i = order.indexOf(state.settings.textSize);
+  setTextSize(order[(i + 1) % order.length]); toast('Tekstgrootte: ' + TEXT_SIZES[state.settings.textSize].label);
+}
+/* Automatische schaal: in de claude.ai-iframe op een telefoon kan de layout-viewport ~980 px zijn.
+   Dan zoomen we het root-element zodat de app zich gedraagt als een mobiele layout van ~screen.width. */
+function autoZoom() {
+  try {
+    const coarse = window.matchMedia('(pointer:coarse)').matches;
+    const sw = Number(screen && screen.width) || 0, iw = window.innerWidth || 0;
+    if (!coarse || sw <= 0 || iw <= 0 || sw > iw) return 1;      // onbetrouwbaar of niet nodig: niets doen
+    if (iw <= sw * 1.3) return 1;
+    return Math.min(3, Math.max(1, iw / sw));
+  } catch (e) { return 1; }
+}
+let scale = { zoom: 1, auto: 1, w: window.innerWidth };
+function effWidth() { return (window.innerWidth || 1024) / (scale.zoom || 1); }
+function applyScale(rerender) {
+  const ts = state.settings.textSize;
+  const auto = ts === 'normal' ? 1 : autoZoom();
+  const z = Math.round(auto * TEXT_SIZES[ts].f * 1000) / 1000;
+  const el = document.documentElement;
+  scale = { zoom: z, auto, w: window.innerWidth };
+  if (z === 1) el.style.removeProperty('zoom'); else el.style.zoom = String(z);
+  el.style.setProperty('--vh100', (window.innerHeight / z) + 'px');
+  el.style.setProperty('--vw100', (window.innerWidth / z) + 'px');
+  const w = effWidth();
+  el.classList.toggle('lay-xs', w <= 420); el.classList.toggle('lay-mid', w >= 720); el.classList.toggle('lay-wide', w >= 1024);
+  if (rerender) render();
+}
+
 function viewS4() {
   const c = cur(); const s = state.settings;
   const seg = (label, opts, get, set) => h('div', { class: 'field' }, h('span', { text: label }), h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(get() === k), text: l, onclick: () => { set(k); render(); } }))));
@@ -1842,7 +1907,15 @@ function viewS4() {
       h('p', { class: 'muted small', text: 'Namen die alleen in het gesprek vallen (niet als deelnemer ingevoerd), worden niet herkend.' })),
     h('section', null, seg('Vraag bevestiging voor AI', [['first', 'Eerste keer per gesprek'], ['every', 'Elke keer']], () => s.aiConfirm, v => { s.aiConfirm = v; })),
     h('section', null, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.checklist, onchange: e => { s.checklist = e.target.checked; } }), h('span', { text: 'Tip vóór opname tonen (alleen dit tabblad)' }))),
-    h('section', null, seg('Thema', [['system', 'Systeem'], ['light', 'Licht'], ['dark', 'Donker']], () => s.theme, v => { s.theme = v; applyTheme(); })),
+    h('section', null, h('h2', { id: 'palh', text: 'Kleurpalet' }),
+      h('div', { class: 'palettes', role: 'group', 'aria-labelledby': 'palh' }, [['system', 'Systeem'], ...Object.entries(PALETTES).map(([k, p]) => [k, p.label])].map(([k, l]) => {
+        const sw = k === 'system' ? [PALETTES.licht.v.bg, PALETTES.nacht.v.bg, PALETTES.licht.v.accent] : [PALETTES[k].v.bg, PALETTES[k].v.surface, PALETTES[k].v.accent, PALETTES[k].v.danger];
+        return h('button', { type: 'button', class: 'palbtn', 'aria-pressed': String(s.palette === k), dataset: { palette: k }, onclick: () => { setPalette(k); render(); } },
+          h('span', { class: 'swatches', 'aria-hidden': 'true' }, sw.map(c => h('span', { class: 'sw', style: `background:${c}` }))), h('span', { text: l }));
+      })),
+      h('p', { class: 'muted small', text: 'Systeem volgt Claude/je toestel (licht of donker). Palet en tekstgrootte worden op dit toestel onthouden; gesprekken nooit.' })),
+    h('section', null, seg('Tekstgrootte', Object.entries(TEXT_SIZES).map(([k, t]) => [k, t.label]), () => s.textSize, v => { setTextSize(v); }),
+      h('p', { class: 'muted small', text: `Auto past de grootte aan als de pagina op een telefoon te klein wordt weergegeven (nu ${scale.zoom === 1 ? 'geen aanpassing' : '×' + scale.zoom.toFixed(2)}). Normaal zet die aanpassing uit; Groot en Extra groot vergroten daarbovenop.` })),
     h('section', { class: 'card small' }, h('p', null, 'Versie: ', h('strong', { text: VERSION })), h('p', { text: 'Route 1: Claude-artifact (alles in één HTML-bestand, geen externe bibliotheken).' }),
       h('p', { text: `Live opnemen: ${state.caps.dictation ? (state.caps.dictationDenied ? 'geen microfoontoegang' : 'beschikbaar') : state.caps.dictation === null ? 'niet beschikbaar' : 'laden…'} · AI: ${aiAvailable() ? 'beschikbaar' : 'niet beschikbaar'} · Downloads: ${state.caps.downloads ? 'via Claude' : 'via browser'} · Scherm aan houden: ${state.wakeLock.ok === true ? 'werkt' : state.wakeLock.ok === false ? 'niet beschikbaar' : 'nog niet geprobeerd'}` })),
     h('section', { class: 'row' },
@@ -1983,16 +2056,25 @@ function confirmWipeAll() {
 /* =====================================================================
    23. Start
    ===================================================================== */
-let lastWide = isWide(), lastNarrow = isNarrow();
-window.addEventListener('resize', () => { const w = isWide(), n = isNarrow(); if (w !== lastWide || n !== lastNarrow) { lastWide = w; lastNarrow = n; if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); else renderHeader(); } });
+loadPrefs(); applyPalette(); applyScale(false);
+let lastWide = isWide(), lastNarrow = isNarrow(), lastZoom = scale.zoom;
+function onViewportChange() {
+  applyScale(false);
+  const w = isWide(), n = isNarrow();
+  if (w !== lastWide || n !== lastNarrow || scale.zoom !== lastZoom) {
+    lastWide = w; lastNarrow = n; lastZoom = scale.zoom;
+    if (!document.activeElement || !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) render(); else renderHeader();
+  }
+}
+window.addEventListener('resize', onViewportChange);
+window.addEventListener('orientationchange', () => setTimeout(onViewportChange, 150));
 window.addEventListener('error', e => { console.error('DigiVoice', e.message); });
 window.addEventListener('unhandledrejection', e => { console.error('DigiVoice async', e.reason); });
 try { history.replaceState({ s: 's0' }, ''); } catch (e) { }
-applyTheme();
 render();
 initCaps().catch(e => { console.warn('caps', e); state.caps.dictation = state.caps.dictation || null; state.caps.sample = state.caps.sample || null; render(); });
 // Testhaak (alleen lezen, geen gegevens naar buiten): handig voor Playwright-tests
-window.__digivoice = { version: VERSION, get state() { return { screen: state.screen, convs: state.convs.length, mode: state.mode }; } };
+window.__digivoice = { version: VERSION, get state() { return { screen: state.screen, convs: state.convs.length, mode: state.mode, zoom: scale.zoom, effWidth: effWidth(), palette: state.settings.palette, textSize: state.settings.textSize }; } };
 }
 </script>
 </body>
