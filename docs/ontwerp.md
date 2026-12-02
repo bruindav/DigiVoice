@@ -1,18 +1,18 @@
-<!-- Versie: fix-1 -->
+<!-- Versie: fix-4 -->
 # DigiVoice – Functioneel ontwerp
 
 | Versie | Status | Product owner | Datum |
 |---|---|---|---|
-| fix-1 | Concept, besluiten verwerkt | Dave | 2026-12-01 |
+| fix-4 | Concept, besluiten t/m 28 verwerkt | Dave | 2026-12-02 |
 
 ---
 
 ## 1. Doel en uitgangspunten
 
-DigiVoice is een AI-spraakrecorder voor privé- en professionele gesprekken (interviews, vergaderingen, workshops, 1-op-1 en telefoongesprekken) in het Nederlands of Engels. De app zet het gesprek om in tekst, onderscheidt sprekers (Spreker 1, 2, …), laat het gesprek letterlijk teruglezen, zoeken, corrigeren en aanvullen, beantwoordt vragen over de inhoud en maakt per gesprekstype een gestructureerd verslag. Hij werkt op de laptop (HP EliteBook) én op de telefoon (Samsung Galaxy A54).
+DigiVoice is een AI-spraakrecorder voor privé- en professionele gesprekken (interviews, vergaderingen, workshops, 1-op-1 en telefoongesprekken) in het Nederlands of Engels. De app zet het gesprek om in tekst, onderscheidt sprekers (Spreker 1, 2, …), laat het gesprek letterlijk teruglezen, zoeken, corrigeren en aanvullen, beantwoordt vragen over de inhoud en maakt per gesprekstype een gestructureerd verslag. Daarnaast kan Dave persoonlijke memo's inspreken (F14) en een activiteitenlog per half uur bijhouden (F15). Hij werkt op de laptop (HP EliteBook) én op de telefoon (Samsung Galaxy A54).
 
 Uitgangspunten:
-- **Privacy en security by design zijn leidend.** Opnames en transcripties worden nooit in de cloud bewaard: alleen in het geheugen of lokaal op het toestel. Met één knop is alles weg.
+- **Privacy en security by design zijn leidend.** Niets wordt in de cloud bewaard. Gesprekken staan alleen in het geheugen; memo's en activiteitenlog worden op dit toestel bewaard (IndexedDB, besluit 23). Met één knop is alles weg.
 - **Alleen tekst naar Claude, nooit audio.**
 - **Toestemming eerst:** geen opname zonder toestemmingsvinkje; de toestemming staat in het verslag.
 - **Pseudonimiseren staat standaard aan.**
@@ -34,6 +34,8 @@ Uitgangspunten:
 | S5 | Engelstalig overleg (bv. internationale leverancier) | Laptop | Verslag in het Engels, eventueel vertaald naar het Nederlands |
 | S6 | Achteraf verwerken | Laptop | Transcript plakken/uploaden en daarvan een verslag maken |
 | S7 | Demo geven aan een collega | Laptop | Demomodus met voorbeeldgesprekken, geen echte data |
+| S8 | Idee inspreken onderweg | Telefoon | Korte memo, geen andere deelnemers |
+| S9 | Activiteitenmeting (2 weken) | Telefoon en/of laptop | Elk half uur kort inspreken wat Dave doet; 's avonds overnemen in Fitbeat |
 
 Gesprekken duren maximaal 2 uur, meestal korter.
 
@@ -218,6 +220,56 @@ Doel: de opname mag niet ongemerkt mislukken doordat een andere app op de voorgr
 **US13.6 (M)** Als gebruiker wil ik de opnamestatus altijd prominent zien.
 - Gegeven elk scherm tijdens een gesprek, dan is de status (Neemt op / Gepauzeerd / Onderbroken / Gestopt) in de header zichtbaar, ook op 360 px en tijdens scrollen.
 
+### F14 Memo (M)
+Persoonlijke memo's inspreken om ideeën vast te leggen. Geen akkoord-vinkje en geen sprekers (alleen Dave spreekt).
+
+**US14.1 (M)** Als gebruiker wil ik met één tik een memo inspreken.
+- Gegeven het startscherm, als ik "Memo" kies, dan start de spraakherkenning direct (geen akkoord-vinkje, geen sprekers); terugval typen.
+- Gegeven Stop, dan wordt de memo met datum/tijd en een automatische titel (eerste woorden) bewaard op dit toestel (besluit 23).
+
+**US14.2 (S)** Als gebruiker wil ik een memo "Netjes maken met AI" (zinnen opschonen, opsommingen).
+- Gegeven een memo, als ik "Netjes maken" kies, dan gaat alleen de tekst naar Claude (AI-toestemming zoals US9.2); het origineel blijft bewaard naast de nette versie; AI-regel 1 (niets toevoegen) geldt.
+
+**US14.3 (M)** Als gebruiker wil ik een lijst van memo's zien en erin zoeken.
+- Gegeven memo's, dan zie ik ze nieuwste eerst met titel, datum en eerste regel; zoeken filtert op titel en tekst.
+- Gegeven een memo, dan kan ik bewerken, kopiëren, exporteren (.txt/.md) en verwijderen (met bevestiging).
+
+### F15 Activiteitenlog (M)
+Doel: 2 weken lang elk half uur vastleggen wat Dave doet (meting) en dat dagelijks overnemen in Fitbeat. De log gaat **nooit** naar AI (besluit 27).
+
+**US15.1 (M)** Als gebruiker wil ik op elk moment met één tik een korte update inspreken.
+- Gegeven de log, als ik op de grote knop "Inspreken" tik, dan start spraakherkenning en wordt na Stop een regel bewaard met automatisch tijdstip (besluit 24; terugval typen).
+- Gegeven een regel, dan kan ik tijdstip en tekst achteraf aanpassen of de regel verwijderen.
+- Gegeven route 1, dan blijft de log bewaard na sluiten van de tab (IndexedDB, **aanname A13**).
+
+**US15.2 (M)** Als gebruiker wil ik elk half uur een herinnering binnen mijn actieve uren (besluit 25).
+- Gegeven ingestelde actieve uren (standaard 07:00–23:00, instelbaar) en de app open en zichtbaar, dan toont de app op :00 en :30 een duidelijke melding (banner, evt. geluid/trilling, A12) met knop "Inspreken".
+- Gegeven dat het half uur al een invoer heeft, dan volgt geen herinnering.
+- Haalbaarheid: alleen als de app open en zichtbaar is. Bij een verborgen tab of uitgeschakeld scherm komt geen herinnering (timers worden door de browser vertraagd; route 1 heeft geen pushmeldingen). Bij terugkeer toont de app gemiste halve uren.
+
+**US15.3 (M)** Als gebruiker wil ik een dagweergave.
+- Gegeven een dag, dan zie ik alle halve uren binnen de actieve uren met de invoer; lege vakken zijn zichtbaar gemarkeerd ("–"); ik kan tussen dagen bladeren.
+
+**US15.4 (M)** Als gebruiker wil ik een dag exporteren voor Fitbeat (besluit 26: beide vormen).
+- "Kopieer dag als lijst": `08:30 E-mail en planning` per regel, op tijd gesorteerd.
+- "Tabel per half uur": elk half uur binnen actieve uren een rij `tijdvak | activiteit`, lege vakken als lege cel; meerdere invoeren in één vak samengevoegd met " / ".
+- Download .txt (lijst) en .csv (tabel, puntkomma als scheidingsteken voor Nederlandse Excel – aanname).
+
+**US15.5 (M)** Als gebruiker wil ik per dag aanvinken "Overgenomen in Fitbeat".
+- Gegeven het vinkje, dan is de dag in het dagoverzicht gemarkeerd als overgenomen, met tijdstip; dagen die nog niet zijn overgenomen zijn zichtbaar.
+
+**US15.6 (S)** Als gebruiker wil ik de meting afronden en de log wissen (per dag of alles), met bevestiging.
+
+### F16 Back-up en terugzetten (M)
+Memo's en log staan alleen op dit toestel en kunnen verloren gaan (wissen browsergegevens, ander toestel).
+
+**US16.1 (M)** Als gebruiker wil ik memo's en log als back-up downloaden (.json).
+- Gegeven "Back-up maken", dan krijg ik één .json met memo's, log en instellingen (geen gesprekken; die staan alleen in geheugen) en een versieveld.
+**US16.2 (M)** Als gebruiker wil ik een back-up terugzetten.
+- Gegeven een geldige .json, als ik "Terugzetten" kies, dan kies ik samenvoegen of vervangen; het bestand wordt gevalideerd (schema, max. grootte) en alleen als tekst/gegevens verwerkt (D9).
+- Gegeven een ongeldig bestand, dan verschijnt een duidelijke foutmelding en verandert er niets.
+**US16.3 (S)** De app herinnert wekelijks aan een back-up als er memo's of loginvoer zijn.
+
 ## 4. Verslagsjablonen
 
 Alle verslagen beginnen met een **kop**: titel, type, datum/tijd, duur, taal, deelnemers (naam of rol), toestemmingsregel, en de regel "Gegenereerd met AI op basis van transcript – controleer vóór verspreiding" (bij een vertaling ook: "Vertaald uit het Engels door AI").
@@ -255,11 +307,16 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 | Prompt + gepseudonimiseerde tekst | App | Claude (route 1 via `sample`; route 2 via API met eigen key) | Niet door de app; bij Anthropic volgens voorwaarden (A2) |
 | Verslag / vertaling / antwoorden | Claude | Terug naar app | Zoals transcript |
 | Koppeltabel naam ↔ rol ↔ spreker | App | Nergens heen | Alleen lokaal |
-| Export (.docx/.txt/.md, klembord) | App | Downloadmap / klembord | Verantwoordelijkheid gebruiker |
+| Memo's | Microfoon/typen | Lokaal; alleen bij "Netjes maken" als tekst naar Claude | IndexedDB op dit toestel (besluit 23) |
+| Activiteitenlog | Microfoon/typen | Nergens heen (nooit naar AI, besluit 27); alleen via export/klembord naar Fitbeat | IndexedDB op dit toestel |
+| Voorkeuren (schaal, tekstgrootte, kleurpalet) | App | Nergens heen | localStorage (besluit 28) |
+| Back-up (.json) | App | Downloadmap | Verantwoordelijkheid gebruiker |
+| Export (.docx/.txt/.md/.csv, klembord) | App | Downloadmap / klembord | Verantwoordelijkheid gebruiker |
 
 ### 5.2 Wat wordt (niet) opgeslagen
 - Niet: audio in route 1; niets in de cloud door de app zelf; geen analytics, trackers of externe fonts. Externe scripts alleen als dat onvermijdelijk is (bv. .docx-bibliotheek), dan versie-gepind met SRI of ingebed.
-- Wel: route 1 alleen in het geheugen van de tab (besluit 3). Route 2: IndexedDB op het toestel, met wis-knop en optionele bewaartermijn.
+- Wel: gesprekken in route 1 alleen in het geheugen van de tab (besluit 3); route 2: IndexedDB met wis-knop en optionele bewaartermijn. Memo's en activiteitenlog in beide routes in IndexedDB op dit toestel (besluit 23). Voorkeuren in localStorage (besluit 28).
+- "Wis alles" (F7) vraagt apart of ook memo's en log gewist moeten worden (standaard nee, met tweede bevestiging).
 
 ### 5.3 Toestemming, pseudonimiseren, wissen
 - Toestemming: Dave vraagt mondeling; verplicht vinkje "Iedereen is akkoord met opname" (F1, US1.3); tijdstempel in verslag.
@@ -281,6 +338,8 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 | D9 | Kwaadaardig uploadbestand | Alleen tekstformaten, max. 2 MB, lezen als tekst |
 | D10 | Audio van vertrouwelijk gesprek naar spraakdienst browser | Vinkje "Vertrouwelijk" met waarschuwing (US1.4); alternatief plakken; route 2 |
 | D11 | **Opname onderbroken** door andere app/scherm uit → gat in transcript, onvolledig of misleidend verslag | F13: checklist vooraf, Wake Lock, nooit stil stoppen, hervatten, onderbreking gemarkeerd in transcript en verslag, AI-regel 11, tekst blijft behouden |
+| D12 | **Verlies van memo's/log** door wissen browsergegevens, opslagopschoning door browser of ander toestel | Back-up .json (F16) met wekelijkse herinnering; `navigator.storage.persist()` aanvragen (A14); dagelijks exporteren naar Fitbeat |
+| D13 | **Toegang tot ontgrendeld toestel** → memo's en log leesbaar zonder extra drempel | Apparaatvergrendeling als voorwaarde (Help); geen gevoelige inhoud in memo's adviseren; C later: pincode/versleuteling |
 
 ### 5.5 AVG-aandachtspunten
 - Grondslag: toestemming (vastgelegd) of gerechtvaardigd belang; opdrachtgeversbeleid voor AI-tools is Daves afweging, de app herinnert eraan (besluit 11).
@@ -291,7 +350,7 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 ### 5.6 Aannames (te verifiëren door de bouw-agent)
 - **A1** `dictation` gebruikt mogelijk de spraakherkenning van de browser; in Chrome kan audio dan naar een spraakdienst van Google gaan. Geaccepteerd voor niet-gevoelige gesprekken (besluit 1).
 - **A2** Tekst via `sample` valt onder Daves Claude-abonnement en bijbehorende privacy-instellingen.
-- **A3** Route 1 gebruikt geen blijvende lokale opslag.
+- **A3** Route 1 bewaart gesprekken niet blijvend; alleen memo's, log (IndexedDB) en voorkeuren (localStorage).
 - **A4** Wake Lock en `beforeunload` werken binnen de artifact-sandbox.
 - **A5** Opdrachtgevers kunnen eigen regels voor AI-tools hebben.
 - **A6** Een geldige .docx is in één HTML-bestand te maken (ingebedde bibliotheek of eigen minimale zip/OOXML-schrijver) en via `downloads` aan te bieden.
@@ -300,6 +359,8 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 - **A9** `dictation` ondersteunt het instellen van de taal (nl-NL / en-GB).
 - **A10** Automatische taaldetectie kan op tekst via Claude; live herkenning start in een vaste taal.
 - **A11** De Wake Lock API werkt in de artifact-sandbox (iframe) en in Chrome op de A54.
+- **A13** IndexedDB is beschikbaar in de artifact-sandbox en blijft bewaard tussen sessies (localStorage werkt al voor voorkeuren, fix-3). Te verifiëren: of opslag gekoppeld is aan het artifact-domein en wanneer die wordt opgeschoond.
+- **A14** `navigator.storage.persist()` werkt in de sandbox; zo niet, dan is de back-up de enige bescherming.
 - **A12** Trillen (Vibration API) en een geluidssignaal zijn mogelijk in de sandbox; wanneer de pagina verborgen is, zijn ze vrijwel zeker niet betrouwbaar.
 
 ## 6. Route 1 vs route 2 en migratiepad
@@ -313,7 +374,9 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 | Audiobestand | Nee | Ja (MediaRecorder), optioneel lokaal |
 | Upload | Tekst-/transcriptbestand | Tekst én audio |
 | AI | `sample`, via abonnement | Claude API met eigen key (~5–10 ct per uur gesprek) |
-| Opslag | Geheugen van de tab | IndexedDB op toestel |
+| Opslag gesprekken | Geheugen van de tab | IndexedDB op toestel |
+| Opslag memo's/log | IndexedDB (A13) | IndexedDB |
+| Herinnering log | Alleen in app, als tab zichtbaar | Alleen in app; pushmeldingen later mogelijk (buiten scope) |
 | Export | `downloads` + klembord | Browserdownload + klembord |
 | Audio-privacy | A1 | Audio verlaat toestel niet |
 | Achtergrondopname | Nee: `dictation` stopt als pagina verborgen raakt; F13 beperkt en markeert | Niet gegarandeerd: OS pauzeert vaak; F13 idem |
@@ -352,6 +415,8 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 - Audio afspelen gekoppeld aan transcript (route 2).
 - Versleuteling van lokale opslag met pincode (route 2).
 - Native app voor achtergrondopname (route 3).
+- Pushmeldingen voor de log-herinnering als de app gesloten is; koppeling met Fitbeat (alleen kopiëren/export).
+- Synchronisatie van memo's/log tussen laptop en telefoon (alleen via back-up/terugzetten).
 
 ## 9. Besluiten
 
@@ -379,6 +444,12 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 | 20 | Confluence wiki-markup | Geschrapt; alleen opgemaakt kopiëren voor Confluence Cloud |
 | 21 | Versienummer mobiel tijdens opname | Niet in header; wel in Instellingen en onderaan het scherm |
 | 22 | Privacytekst | "DigiVoice bewaart niets in de cloud", uitleg dataverwerking in Instellingen (voorstel, nog te bevestigen door Dave) |
+| 23 | Opslag memo's en log (2026-12-02) | Op dit toestel (IndexedDB); gesprekken blijven alleen in geheugen; back-up/terugzetten via .json (F16) |
+| 24 | Log-invoer (2026-12-02) | Inspreken, terugval typen |
+| 25 | Log-herinnering (2026-12-02) | In de app (alleen als app open is) |
+| 26 | Exportvorm Fitbeat (2026-12-02) | Nog onbekend → beide: lijst en tabel per half uur, plus .txt/.csv |
+| 27 | Log en AI (2026-12-02) | Log gaat nooit naar AI |
+| 28 | Weergave (fix-3, 2026-12-02) | Mobiele schaal, tekstgrootte en kleurpaletten akkoord en gemerged; voorkeuren in localStorage |
 
 ## 10. Open vragen voor Dave
 
@@ -393,3 +464,4 @@ Geen open vragen op dit moment.
 | fix-1 | 2026-12-01 | Besluiten 14–17 (Confluence Cloud, automatische sprekerschatting, zakelijke Word-stijl, automatisch hervatten) |
 | fix-1 | 2026-12-01 | Besluit 18 "Snel starten": F1 herschreven (minimale startflow, titel/deelnemers optioneel en achteraf, automatische titel, één akkoord-vinkje), US13.1 checklist niet-blokkerend, US11.1 deelnemersaantal optioneel |
 | fix-1 | 2026-12-01 | Besluiten 19–22 (akkoord-vinkje zonder AI-vermelding, wiki-markup geschrapt, versienummer mobiel, privacytekst) |
+| fix-4 | 2026-12-02 | F14 Memo, F15 Activiteitenlog, F16 Back-up/terugzetten; besluiten 23–28; dataflow/opslag aangepast, D12–D13, A3 aangepast, A13–A14, routetabel, buiten scope |
