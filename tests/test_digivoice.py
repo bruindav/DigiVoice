@@ -1,4 +1,4 @@
-# Versie: fix-5
+# Versie: fix-6
 """Headless Playwright-test voor DigiVoice (route 1, index.html).
 
 Mockt window.claude.use (dictation / sample / downloads) en test:
@@ -89,7 +89,7 @@ with sync_playwright() as p:
 
     # ---------- 1. Laden 360 px, demo, verslag, export ----------
     page, errs = new_page(browser, 360, 780)
-    check("360: header toont versie", "fix-5" in page.locator("#hdr").inner_text())
+    check("360: header toont versie", "fix-6" in page.locator("#hdr").inner_text())
     check("360: geen horizontale scroll (start)", no_hscroll(page))
     page.locator(".modecard").first.click()   # Demo
     page.wait_for_timeout(100)
@@ -201,7 +201,7 @@ with sync_playwright() as p:
     start.click()
     page.wait_for_timeout(200)
     check("S2: status NEEMT OP", "NEEMT OP" in page.locator("#hdr").inner_text())
-    check("S2: versie niet in header op 360 px", "fix-5" not in page.locator("#hdr").inner_text() and "fix-5" in page.locator("#ftr").inner_text())
+    check("S2: versie niet in header op 360 px", "fix-6" not in page.locator("#hdr").inner_text() and "fix-6" in page.locator("#ftr").inner_text())
     page.evaluate("window.__mock.emit('p',{text:'We gaan'})")
     page.evaluate("window.__mock.emit('f',{text:'We gaan de release bespreken.'})")
     page.evaluate("window.__mock.emit('f',{text:'<img src=x onerror=alert(1)> test'})")
@@ -292,7 +292,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(100)
     left = page.locator(".ws-left").bounding_box(); right = page.locator(".ws-right").bounding_box()
     check("1366: transcript en verslag naast elkaar", left and right and right["x"] > left["x"] + 300)
-    check("1366: versie in header", "fix-5" in page.locator("#hdr").inner_text())
+    check("1366: versie in header", "fix-6" in page.locator("#hdr").inner_text())
     page.get_by_role("button", name="Maak verslag", exact=True).click()
     page.wait_for_timeout(100)
     page.locator("dialog[open]").get_by_role("button", name="Toch doorgaan").click()

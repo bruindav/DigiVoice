@@ -1,5 +1,5 @@
-# Versie: fix-5
-"""Playwright-tests voor fix-5: help-, privacy- en disclaimerpagina (routes #help, #privacy, #disclaimer).
+# Versie: fix-6
+"""Playwright-tests voor de infopagina's (fix-5 routes, fix-6 opbouw volgens docs/standaard-help-privacy-disclaimer.md).
 
 Gebruik:  python3 tests/test_fix5.py   (optioneel CHROME=/pad/naar/chrome)
 """
@@ -33,7 +33,7 @@ with sync_playwright() as p:
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(URL + "#" + name); pg.wait_for_timeout(500)
             check(f"{w}: #{name} opent het juiste scherm", scr(pg) == name and h1(pg) == title, (scr(pg), h1(pg)))
-            check(f"{w}: #{name} versie fix-5 zichtbaar", "fix-5" in pg.locator("main").inner_text() + pg.locator("#hdr").inner_text())
+            check(f"{w}: #{name} versie fix-6 zichtbaar", "fix-6" in pg.locator("main").inner_text() + pg.locator("#hdr").inner_text())
             check(f"{w}: #{name} geen horizontale scroll", pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
             pg.screenshot(path=str(OUT / f"fix5-{name}-{w}.png"), full_page=(w == 412 and name != "help"))
             pg.close()
@@ -45,17 +45,13 @@ with sync_playwright() as p:
         # header-knop Help
         pg.locator("#helpbtn").click(); pg.wait_for_timeout(200)
         check(f"{w}: ?-knop opent Help en zet #help", scr(pg) == "help" and pg.evaluate("location.hash") == "#help")
-        toc = pg.locator(".toc .linkbtn")
-        check(f"{w}: inhoudsopgave met ankerknoppen", toc.count() >= 12)
-        toc.filter(has_text="Activiteitenlog").first.click(); pg.wait_for_timeout(800)
-        top = pg.evaluate("document.getElementById('sec-log').getBoundingClientRect().top")
-        check(f"{w}: ankerknop scrolt naar sectie, hash blijft #help", top < 200 and pg.evaluate("location.hash") == "#help", top)
+        check(f"{w}: geen inhoudsopgave", pg.locator(".toc").count() == 0)
         # links onderaan de pagina naar de andere twee
-        pg.locator("main .pagelinks").get_by_role("button", name="Privacy", exact=True).click(); pg.wait_for_timeout(200)
+        pg.locator(".infofoot .links").get_by_role("link", name="Privacy", exact=True).click(); pg.wait_for_timeout(200)
         check(f"{w}: link Help -> Privacy", scr(pg) == "privacy" and pg.evaluate("location.hash") == "#privacy")
-        a = pg.locator("main a")
-        check(f"{w}: contactlink https met rel=noopener", a.count() == 1 and a.get_attribute("href") == "https://bruindav.github.io/DigidaveStore/" and "noopener" in a.get_attribute("rel"))
-        pg.locator("main .pagelinks").get_by_role("button", name="Disclaimer", exact=True).click(); pg.wait_for_timeout(200)
+        ext = pg.locator('main a[href^="http"]')
+        check(f"{w}: externe links alleen DigidaveStore, https + noopener", ext.count() == 2 and all(ext.nth(i).get_attribute("href") == "https://bruindav.github.io/DigidaveStore/" and "noopener" in ext.nth(i).get_attribute("rel") for i in range(ext.count())))
+        pg.locator(".infofoot .links").get_by_role("link", name="Disclaimer", exact=True).click(); pg.wait_for_timeout(200)
         check(f"{w}: link Privacy -> Disclaimer", scr(pg) == "disclaimer" and "8 december 2026" in pg.locator("main").inner_text())
         # browser-terug
         pg.go_back(); pg.wait_for_timeout(300)
@@ -67,8 +63,12 @@ with sync_playwright() as p:
         # footerlinks
         pg.locator("#ftr").get_by_role("button", name="Disclaimer", exact=True).click(); pg.wait_for_timeout(200)
         check(f"{w}: footerlink Disclaimer", scr(pg) == "disclaimer" and pg.evaluate("location.hash") == "#disclaimer")
-        pg.locator("#ftr").get_by_role("button", name="Help", exact=True).click(); pg.wait_for_timeout(200)
-        check(f"{w}: footerlink Help", scr(pg) == "help")
+        check(f"{w}: app-footer zonder dubbele links op infopagina", pg.locator("#ftr .pagelinks").count() == 0)
+        pg.locator(".infofoot .links").get_by_role("link", name="Help", exact=True).click(); pg.wait_for_timeout(200)
+        check(f"{w}: infopagina-footerlink Help", scr(pg) == "help")
+        pg.get_by_role("button", name="← Terug naar DigiVoice").click(); pg.wait_for_timeout(200)
+        check(f"{w}: '← Terug naar DigiVoice' sluit pagina", scr(pg) == "s0" and pg.evaluate("location.hash") == "")
+        pg.locator("#helpbtn").click(); pg.wait_for_timeout(200)
         # header-terugknop
         pg.get_by_role("button", name="Terug", exact=True).click(); pg.wait_for_timeout(200)
         check(f"{w}: header-terug naar app, hash leeg", scr(pg) == "s0" and pg.evaluate("location.hash") == "", (scr(pg), pg.evaluate("location.hash")))
