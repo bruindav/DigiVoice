@@ -1,4 +1,4 @@
-# Versie: fix-4
+# Versie: fix-5
 """Playwright-tests voor fix-4: memo's en activiteitenlog (opslag op het toestel).
 
 Mockt window.claude.use (dictation / sample / downloads) en de klok (page.clock).
@@ -60,7 +60,7 @@ with sync_playwright() as p:
     pg.add_init_script(MOCK)
     pg.clock.install(time=T0)
     pg.goto(URL); pg.wait_for_timeout(800)
-    check("versie fix-4 in header", "fix-4" in pg.locator("#hdr").inner_text())
+    check("versie fix-5 in header", "fix-5" in pg.locator("#hdr").inner_text())
     check("opslag: IndexedDB", st(pg)["store"] == "idb", st(pg))
     check("startscherm: kaart Activiteitenlog + Memo's", pg.locator(".logcard").count() == 1 and pg.get_by_role("button", name="Nieuwe memo").count() == 1)
 

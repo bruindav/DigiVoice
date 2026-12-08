@@ -1,11 +1,11 @@
-<!DOCTYPE html><!-- Versie: fix-4 -->
+<!DOCTYPE html><!-- Versie: fix-5 -->
 <html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DigiVoice</title>
 <style>
-/* Versie: fix-4 – geen externe fonts, systeemfont (schermen.md §5) */
+/* Versie: fix-5 – geen externe fonts, systeemfont (schermen.md §5) */
 :root{color-scheme:light dark;
   --bg:light-dark(#FFFFFF,#121417);--surface:light-dark(#F3F5F7,#1E2227);--surface2:light-dark(#E8ECF0,#272C33);
   --text:light-dark(#1B1F24,#E6E8EB);--muted:light-dark(#5A6470,#A4ADB8);--border:light-dark(#C9D0D8,#3A414A);
@@ -211,6 +211,13 @@ html.lay-wide #toasts{top:auto;bottom:16px}
 table.slots{border-collapse:collapse;width:100%;font-size:15px}
 table.slots td{border:1px solid var(--border);padding:3px 6px;vertical-align:top;overflow-wrap:anywhere}
 table.slots tr.gap td{color:var(--muted)}
+.pagelinks{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:6px}
+.pagelinks .linkbtn{min-height:44px}
+.infopage .pagesec{margin:18px 0}
+.infopage h2{font-size:18px;scroll-margin-top:calc(var(--hdr) + 8px)}
+.infopage .toc ul{margin:0;padding-left:18px}
+.infopage .toc .linkbtn{text-align:left;min-height:40px}
+.infopage a{color:var(--accent)}
 .settings section{margin:14px 0}
 .copyarea{white-space:pre-wrap;max-height:calc(var(--vh100,100vh)*.5);overflow:auto;border:1px solid var(--border);padding:10px;border-radius:8px;background:var(--bg)}
 </style>
@@ -225,10 +232,10 @@ table.slots tr.gap td{color:var(--muted)}
 <div id="toasts" aria-live="polite"></div>
 <dialog id="dlg" aria-modal="true"></dialog>
 <script>
-// Versie: fix-4
+// Versie: fix-5
 {
 'use strict';
-const VERSION = 'fix-4';
+const VERSION = 'fix-5';
 
 /* =====================================================================
    1. Hulpfuncties (DOM altijd via textContent – nooit innerHTML met data)
@@ -963,11 +970,15 @@ function go(screen, opt = {}) {
   state.screen = screen;
   if (opt.convId !== undefined && opt.convId !== state.currentId) { state.currentId = opt.convId; ui.search = ''; ui.hitIdx = 0; ui.exportMode = null; ui.exportVersion = 'orig'; ui.repEdit = false; ui.editTitle = false; }
   ui.sel = null; ui.editing = null;
+  if (!PAGES[screen]) clearPageHash();
   try { history.pushState({ s: screen }, ''); } catch (e) { /* sandbox */ }
   render();
   try { window.scrollTo(0, 0); $('#main').focus({ preventScroll: true }); } catch (e) { }
 }
 window.addEventListener('popstate', () => {
+  const hp = pageFromHash();
+  if (hp) { if (state.screen !== hp) showPage(hp); return; }   // hashchange regelt de rest
+  if (PAGES[state.screen]) { state.screen = pagePrev; render(); return; }
   const c = rec.conv;
   if (c && ['recording', 'starting', 'paused', 'interrupted'].includes(c.status)) {
     try { history.pushState({ s: state.screen }, ''); } catch (e) { }
@@ -999,12 +1010,13 @@ function renderHeader() {
   const back = state.screen !== 's0' ? h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Terug', onclick: onBack }, icon('back')) : null;
   const bar = h('div', { class: 'hbar' },
     back,
-    pill || h('span', { class: 'brand', text: state.screen === 's1' ? 'Nieuw gesprek' : state.screen === 's4' ? 'Privacy & instellingen' : state.screen === 's5' ? 'Transcript invoeren' : state.screen === 'm0' ? 'Memo’s' : state.screen === 'm1' ? 'Memo' : state.screen === 'l0' ? 'Activiteitenlog' : 'DigiVoice' }),
+    pill || h('span', { class: 'brand', text: state.screen === 's1' ? 'Nieuw gesprek' : state.screen === 's4' ? 'Privacy & instellingen' : state.screen === 's5' ? 'Transcript invoeren' : state.screen === 'm0' ? 'Memo’s' : state.screen === 'm1' ? 'Memo' : state.screen === 'l0' ? 'Activiteitenlog' : PAGES[state.screen] || 'DigiVoice' }),
     inConv && !isNarrow() ? h('span', { class: 'htitle', text: titleOf(c) }) : null,
     recNarrow ? null : h('span', { class: 'ver', text: VERSION, title: 'Versie' }),
     state.mode === 'demo' ? h('span', { class: 'demo-badge', text: 'DEMO' }) : null,
     h('span', { class: 'hspacer' }),
     state.screen === 's0' ? h('button', { type: 'button', class: 'iconbtn aa', id: 'aabtn', 'aria-label': `Tekstgrootte: ${TEXT_SIZES[state.settings.textSize].label}. Tik om te wijzigen`, title: 'Tekstgrootte', onclick: cycleTextSize }, h('span', { 'aria-hidden': 'true', text: 'Aa' })) : null,
+    (state.screen === 's2' || (inConv && isNarrow()) || state.screen === 'help') ? null : h('button', { type: 'button', class: 'iconbtn aa', id: 'helpbtn', 'aria-label': 'Help', title: 'Help', onclick: () => openPage('help') }, h('span', { 'aria-hidden': 'true', text: '?' })),
     h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Privacy en instellingen' + (anyUnexported() ? ' (er zijn niet-geëxporteerde gegevens)' : ''), onclick: () => go('s4') }, icon('shield'), anyUnexported() ? h('span', { class: 'badge', 'aria-hidden': 'true' }) : null));
   const nodes = [bar];
   if (inConv) {
@@ -1014,7 +1026,8 @@ function renderHeader() {
       h('button', { type: 'button', class: 'linkbtn danger', text: 'Wis', onclick: () => confirmWipeConv(c) })));
   }
   $('#hdr').replaceChildren(...nodes);
-  $('#ftr').replaceChildren(h('span', { text: `DigiVoice ${VERSION} · DigiVoice bewaart niets in de cloud · gesprekken alleen in dit tabblad, memo’s en log op dit toestel` }));
+  $('#ftr').replaceChildren(h('span', { text: `DigiVoice ${VERSION} · DigiVoice bewaart niets in de cloud · gesprekken alleen in dit tabblad, memo’s en log op dit toestel` }),
+    state.screen === 's2' ? null : h('nav', { class: 'pagelinks', 'aria-label': 'Informatiepagina’s' }, Object.entries(PAGES).map(([k, l]) => h('button', { type: 'button', class: 'linkbtn', text: l, onclick: () => openPage(k) }))));
 }
 function renderStatusOnly() {
   const c = cur(); if (!c) return;
@@ -1022,6 +1035,7 @@ function renderStatusOnly() {
   const big = $('#bigtimer'); if (big) big.textContent = statusTime(c);
 }
 function onBack() {
+  if (PAGES[state.screen]) { closePage(); return; }
   if (state.screen === 's4') { state.screen = prevScreen; render(); return; }
   const c = rec.conv;
   if (state.screen === 's2' && c && c.status !== 'stopped') {
@@ -1045,7 +1059,7 @@ function renderMain() {
   const s = state.screen;
   const c = cur();
   if ((s === 's2' || s === 's3') && !c) state.screen = 's0';
-  const view = { s0: viewS0, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, m0: viewMemos, m1: viewMemo, l0: viewLog }[state.screen] || viewS0;
+  const view = { s0: viewS0, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, m0: viewMemos, m1: viewMemo, l0: viewLog, help: () => viewPage('help'), privacy: () => viewPage('privacy'), disclaimer: () => viewPage('disclaimer') }[state.screen] || viewS0;
   m.replaceChildren(view(cur()));
   if (state.screen === 's2') scrollLiveEnd(true);
 }
@@ -1911,12 +1925,9 @@ function viewS4() {
   const seg = (label, opts, get, set) => h('div', { class: 'field' }, h('span', { text: label }), h('div', { class: 'seg', role: 'group', 'aria-label': label }, opts.map(([k, l]) => h('button', { type: 'button', 'aria-pressed': String(get() === k), text: l, onclick: () => { set(k); render(); } }))));
   return h('div', { class: 'narrow settings' },
     h('h1', { text: 'Privacy & instellingen' }),
-    h('section', { class: 'card' }, h('h2', { text: 'Wat gebeurt er met je gegevens?' }), h('ul', null,
-      h('li', { text: 'Je gesprekken staan alleen in het geheugen van dit tabblad. Sluit je het tabblad, dan zijn ze weg. DigiVoice bewaart niets in de cloud.' }),
-      h('li', { text: 'Memo’s en je activiteitenlog worden bewaard op dit toestel (in de browser), niet in de cloud. Browsergegevens wissen wist ze ook. De log gaat nooit naar AI.' }),
-      h('li', { text: 'Naar Claude gaat alleen tekst (nooit audio), standaard met namen vervangen door rollen. Vóór de eerste AI-aanroep zie je wat er verstuurd wordt.' }),
-      h('li', { text: 'Live spraakherkenning kan de spraakdienst van de browser gebruiken; dan gaat audio mogelijk naar die dienst (bijvoorbeeld Google bij Chrome). Gebruik bij vertrouwelijke gesprekken liever transcript plakken.' }),
-      h('li', { text: 'Exporteren (Word, Confluence, tekst) gaat naar je eigen downloadmap of klembord; daarna ben jij verantwoordelijk voor het bestand.' }))),
+    h('section', { class: 'card' }, h('h2', { text: 'Je gegevens in het kort' }),
+      h('p', { text: 'DigiVoice bewaart niets in de cloud. Gesprekken staan alleen in dit tabblad; memo’s en log op dit toestel. Naar Claude gaat alleen tekst, en alleen als jij daarom vraagt. De log nooit.' }),
+      h('div', { class: 'row' }, h('button', { type: 'button', class: 'btn sm', text: 'Lees de privacyverklaring', onclick: () => openPage('privacy') }), h('button', { type: 'button', class: 'btn quiet sm', text: 'Disclaimer', onclick: () => openPage('disclaimer') }), h('button', { type: 'button', class: 'btn quiet sm', text: 'Help', onclick: () => openPage('help') }))),
     h('section', null, h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: s.pseudo, onchange: e => { s.pseudo = e.target.checked; } }), h('span', { text: 'Namen vervangen door rollen (pseudonimiseren)' })),
       h('p', { class: 'muted small', text: 'Namen die alleen in het gesprek vallen (niet als deelnemer ingevoerd), worden niet herkend.' })),
     h('section', null, seg('Vraag bevestiging voor AI', [['first', 'Eerste keer per gesprek'], ['every', 'Elke keer']], () => s.aiConfirm, v => { s.aiConfirm = v; })),
@@ -2501,6 +2512,142 @@ setInterval(checkReminder, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkReminder(); });
 
 /* =====================================================================
+   22c. Help, privacy en disclaimer (fix-5) – vaste inhoud, routes #help, #privacy, #disclaimer
+   ===================================================================== */
+const PAGES = { help: 'Help', privacy: 'Privacy', disclaimer: 'Disclaimer' };
+const PAGE_DATE = '8 december 2026';
+const CONTACT_URL = 'https://bruindav.github.io/DigidaveStore/';
+let pagePrev = 's0';
+function pageFromHash() { const k = String(location.hash || '').replace(/^#/, '').toLowerCase(); return Object.prototype.hasOwnProperty.call(PAGES, k) ? k : null; }
+function showPage(name) {
+  if (!PAGES[name]) return;
+  if (!PAGES[state.screen]) pagePrev = state.screen === 's2' ? 's0' : state.screen;
+  state.screen = name; ui.sel = null; ui.editing = null;
+  render();
+  try { window.scrollTo(0, 0); $('#main').focus({ preventScroll: true }); } catch (e) { }
+}
+function openPage(name) {   // klik: hash zetten (route) en direct tonen
+  if (rec.conv && rec.conv.status !== 'stopped' && state.screen === 's2') { toast('Stop eerst de opname.'); return; }
+  showPage(name);
+  try { if (location.hash !== '#' + name) location.hash = name; } catch (e) { /* sandbox: scherm is al getoond */ }
+}
+function clearPageHash() { try { if (pageFromHash()) history.replaceState({ s: state.screen }, '', location.pathname + location.search); } catch (e) { } }
+function closePage() { state.screen = PAGES[pagePrev] ? 's0' : pagePrev; clearPageHash(); render(); }
+window.addEventListener('hashchange', () => {
+  const p = pageFromHash();
+  if (p) { if (state.screen !== p) showPage(p); }
+  else if (PAGES[state.screen]) { state.screen = pagePrev; render(); }
+});
+function pageLinks(current) {
+  return h('nav', { class: 'pagelinks', 'aria-label': 'Informatiepagina’s' }, Object.entries(PAGES).filter(([k]) => k !== current).map(([k, l]) => h('button', { type: 'button', class: 'linkbtn', text: l, onclick: () => openPage(k) })),
+    h('button', { type: 'button', class: 'linkbtn', text: 'Terug naar de app', onclick: closePage }));
+}
+// Inhoud: [id, kop, blokken]; blok = string (alinea) of array (opsomming)
+function pageBody(sections, withToc) {
+  const out = [];
+  if (withToc) out.push(h('nav', { class: 'toc card', 'aria-label': 'Inhoud' }, h('h2', { text: 'Inhoud' }),
+    h('ul', null, sections.map(([id, kop]) => h('li', null, h('button', { type: 'button', class: 'linkbtn', text: kop, onclick: () => { const el = document.getElementById('sec-' + id); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); const hd = el.querySelector('h2'); hd && hd.focus({ preventScroll: true }); } } }))))));
+  for (const [id, kop, blocks] of sections) out.push(h('section', { id: 'sec-' + id, class: 'pagesec' }, h('h2', { tabindex: '-1', text: kop }),
+    blocks.map(b => Array.isArray(b) ? h('ul', null, b.map(x => h('li', { text: x }))) : b instanceof Node ? b : h('p', { text: b }))));
+  return out;
+}
+const HELP = [
+  ['wat', 'DigiVoice neemt gesprekken op en maakt er een verslag van', [
+    'DigiVoice zet een gesprek live om in tekst. Daarna kun je het teruglezen, verbeteren, vragen stellen over de inhoud en met AI een verslag laten maken. Er zijn vier soorten gesprekken: Vergadering, Interview, Workshop/brainstorm en 1-op-1/telefoon.',
+    'Daarnaast kun je korte memo’s inspreken en een activiteitenlog bijhouden.',
+    'Wil je eerst rondkijken? Kies op het startscherm Demo: dan krijg je vier verzonnen voorbeeldgesprekken.']],
+  ['start', 'Een opname starten kost drie tikken', [
+    ['Tik op Nieuw gesprek.', 'Kies het soort gesprek (het laatst gebruikte staat al aan).', 'Vraag of iedereen akkoord is en zet het vinkje “Iedereen is akkoord met opname”.', 'Tik op Start opname.'],
+    'Titel, taal, deelnemers, doel en “Vertrouwelijk” staan onder Meer opties. Je kunt ze ook later invullen. Zonder titel krijgt het gesprek automatisch een titel met soort, datum en tijd.',
+    'Heb je al een transcript? Kies “Ik heb al een transcript” en plak de tekst of upload een bestand (.txt, .md, .vtt of .srt, maximaal 2 MB).']],
+  ['opnemen', 'Tijdens de opname: markeren, pauzeren en onderbrekingen', [
+    'Je ziet de tekst live verschijnen. Met de knoppen Actie, Besluit en Belangrijk zet je een markering op het huidige moment. Met Notitie voeg je iets toe wat niet is uitgesproken. Pauze zet de opname even stil; Stop beëindigt hem en brengt je naar het transcript.',
+    'Een webpagina kan niet op de achtergrond opnemen. Ga je naar een andere app, gaat het scherm uit of komt er een telefoontje binnen, dan stopt de opname. DigiVoice laat dat altijd zien met “ONDERBROKEN”, bewaart de tekst tot dat moment en zet in het transcript een regel “[onderbreking … – niet opgenomen]”. Kom je terug, dan probeert DigiVoice één keer zelf te hervatten (bij een vertrouwelijk gesprek niet). Lukt dat niet, tik dan op Hervat opname.',
+    'Zo voorkom je onderbrekingen:',
+    ['Zet Niet storen aan.', 'Blijf in DigiVoice.', 'Laat het scherm aan (vergrendel niet).', 'Leg de telefoon aan de lader.']]],
+  ['transcript', 'Het transcript teruglezen, zoeken en verbeteren', [
+    'In het tabblad Transcript staat het hele gesprek met tijden. Zoek met het zoekveld; de pijltjes springen naar de vorige of volgende treffer. Met “Vervang overal…” verbeter je een woord dat steeds verkeerd is herkend.',
+    'Tik op een stukje tekst voor de knoppen Bewerk / splits, Spreker, Notitie en Voeg samen met volgende. Verbeterde tekst krijgt het kenmerk “bewerkt”. Notities staan ingesprongen met “Aanvulling”.']],
+  ['sprekers', 'Sprekers zijn een schatting – jij benoemt ze', [
+    'DigiVoice hoort niet wie er praat. Na Stop schat de AI in wie wat zei (Spreker 1, Spreker 2, …). Een schatting zie je aan het teken ~ en een stippellijn.',
+    'Tik op een spreker in de balk “Sprekers” om een naam te koppelen of “Alles klopt” te kiezen. Per stukje tekst kun je ook een andere spreker kiezen. Namen werken direct door in transcript en verslag.']],
+  ['verslag', 'Een verslag per soort gesprek, ook in het Engels', [
+    'In het tabblad Verslag tik je op Maak verslag. Je ziet het verslag binnenkomen en kunt stoppen. Elk soort gesprek heeft vaste onderdelen, zoals besluiten en actiepunten bij een vergadering. Wat niet besproken is, staat er als “Niet besproken”; twijfel staat er als [onzeker: …].',
+    'Tik op een tijd in het verslag om naar die plek in het transcript te gaan. Met Namen / Rollen kies je of je namen of rollen ziet. Met Bewerk pas je het verslag zelf aan.',
+    'Was het gesprek in het Engels, dan is het verslag ook Engels. Met “Vertaal naar Nederlands” krijg je er een Nederlandse versie naast; citaten blijven in het origineel.']],
+  ['vragen', 'Vragen stellen over het gesprek', [
+    'In het tabblad Vragen typ je een vraag of kies je een voorbeeldvraag. Het antwoord noemt de tijden in het gesprek. Staat het antwoord niet in het gesprek, dan zegt DigiVoice dat eerlijk.']],
+  ['export', 'Exporteren voordat je het tabblad sluit', [
+    'Gesprekken worden niet bewaard. Exporteer dus voordat je het tabblad sluit. In het tabblad Export kies je:',
+    ['Download Word (.docx) – voor delen en archiveren.', 'Kopieer voor Confluence – plak met Ctrl+V; koppen, lijsten en tabellen blijven staan.', 'Kopieer als tekst.', 'Download verslag (.md), transcript (.txt) of gegevens (.json).'],
+    'Lukt kopiëren niet, dan selecteert DigiVoice de tekst en druk je zelf op Ctrl+C.']],
+  ['memos', 'Memo’s: snel iets inspreken', [
+    'Tik op Nieuwe memo, spreek in en tik op Stop en bewaar. De memo krijgt datum, tijd en een titel uit de eerste woorden. Je kunt titel en tekst aanpassen, kopiëren en verwijderen.',
+    'Met “Netjes maken met AI” krijg je een opgeschoonde tekst met kernpunten. Dat gebeurt alleen als je op de knop tikt; je origineel blijft bewaard. Memo’s blijven bewaard op dit toestel.']],
+  ['log', 'Activiteitenlog: elk half uur vastleggen wat je doet', [
+    'Tik op Spreek update in en zeg wat je doet. De opname stopt vanzelf na je zin en ongeveer 3 seconden stilte (of tik op Stop). De invoer krijgt het tijdstip waarop je begon.',
+    'Vergeten? Kies “Invoer met tijd” en zet de juiste tijd. Tik op een tijd om datum, tijd of tekst te veranderen. Met de pijlen blader je per dag.',
+    'De herinnering “Tijd voor je log-update” verschijnt als er een half uur niets is ingevoerd, binnen de actieve uren (standaard 07:00–23:00). Dat werkt alleen zolang DigiVoice open en zichtbaar is.',
+    'Exporteren per dag: “Kopieer dag als lijst” (tijd – tekst) of “Kopieer tabel per half uur” (lege halve uren als —), ook als .txt of .csv. Zet het vinkje “Overgenomen in Fitbeat” als je een dag hebt overgenomen.']],
+  ['backup', 'Back-up van memo’s en log', [
+    'Memo’s en de log staan alleen in deze browser. Wis je de browsergegevens, dan zijn ze weg. Maak daarom af en toe een back-up met “Back-up maken (.json)” (bij de log en in Instellingen). Met “Back-up terugzetten” kies je dat bestand weer; wat er al is, wordt niet dubbel toegevoegd.']],
+  ['weergave', 'Tekstgrootte en kleuren aanpassen', [
+    'Met de knop Aa op het startscherm wissel je tussen Auto, Groot, Extra groot en Normaal. Auto maakt de app vanzelf groter als hij op een telefoon te klein wordt getoond.',
+    'In Instellingen (het schildje) kies je een kleurpalet: Systeem, Licht, Nacht, Zee, Zand, Lavendel of Hoog contrast.']],
+  ['telefoon', 'Op je telefoon: open de link in Chrome', [
+    'Live opnemen werkt niet in de Claude-app op je telefoon. Open de link van DigiVoice in Chrome. Lukt live opnemen toch niet, dan kun je typen met het microfoon-icoon van je toetsenbord of een transcript plakken.']],
+  ['problemen', 'Veelgestelde problemen', [
+    ['Er komt geen tekst: controleer of de browser de microfoon mag gebruiken en of je niet in de Claude-app op je telefoon zit. Tik op Hulp bij de melding “Nog geen tekst” voor alternatieven.',
+      'De opname is gestopt: tik op Hervat opname. Je tekst tot dat moment is bewaard.',
+      'AI is niet beschikbaar: verslag, vragen, sprekers en “Netjes maken” werken alleen als je DigiVoice via Claude opent en toestemming geeft. Transcript, zoeken, verbeteren en exporteren werken altijd.',
+      'Downloaden lukt niet: gebruik Kopieer als tekst of Kopieer voor Confluence en plak het zelf in een document.']]],
+];
+const PRIVACY = [
+  ['kort', 'In het kort: DigiVoice bewaart niets in de cloud', [
+    'DigiVoice heeft geen server en geen account. Wat je opneemt, blijft in je browser. Alleen als jij op een AI-knop tikt, gaat tekst naar Claude.']],
+  ['waar', 'Waar je gegevens staan', [
+    ['Gesprekken (transcript, notities, sprekers, verslag, vragen): alleen in het geheugen van dit tabblad. Sluit je het tabblad, dan zijn ze weg.',
+      'Memo’s en de activiteitenlog: op dit toestel, in de opslag van de browser. Ze blijven bewaard tot je ze wist of de browsergegevens wist.',
+      'Voorkeuren (kleurpalet en tekstgrootte): ook in de browser op dit toestel.',
+      'Geluid (audio) bewaart DigiVoice nooit.']]],
+  ['claude', 'Wat er naar Claude gaat', [
+    ['Alleen tekst, nooit geluid.', 'Alleen na een actie van jou: verslag maken, vertalen, vragen stellen, een memo netjes maken, of sprekers inschatten (start vanzelf als je op Stop tikt).',
+      'Vooraf zie je wat er verstuurd wordt.', 'Namen van ingevoerde deelnemers worden standaard vervangen door “Deelnemer A”, “Deelnemer B” enzovoort. Namen die alleen in het gesprek vallen, worden niet herkend.',
+      'De activiteitenlog gaat nooit naar Claude.']]],
+  ['spraak', 'Spraakherkenning kan via de browser lopen', [
+    'Voor live tekst gebruikt DigiVoice de spraakherkenning van je browser. Daarbij kan het geluid naar een spraakdienst gaan, bijvoorbeeld van Google bij Chrome. Is een gesprek vertrouwelijk, plak dan liever een transcript in plaats van live op te nemen.']],
+  ['toestemming', 'Toestemming is jouw verantwoordelijkheid', [
+    'Neem alleen op als iedereen akkoord is. Vraag het hardop en zet het vinkje; het tijdstip komt in het verslag. Volgens de AVG ben jij verantwoordelijk voor die toestemming en voor wat je met de opname doet. Controleer ook of je opdrachtgever het gebruik van AI-tools toestaat.']],
+  ['wissen', 'Wissen en exporteren', [
+    'Je kunt een gesprek wissen, alle gesprekken wissen, de log wissen en alle memo’s wissen. Dat kan niet ongedaan worden gemaakt (alleen een losse memo of log-invoer kun je direct na verwijderen terugzetten). Exporteer je iets (Word, tekst, back-up of klembord), dan ben jij verantwoordelijk voor dat bestand.']],
+  ['tracking', 'Geen tracking', [
+    'DigiVoice gebruikt geen analytics, geen trackers, geen advertenties en zet zelf geen cookies. Er worden geen externe lettertypen of scripts geladen.']],
+  ['contact', 'Vragen of reacties', [
+    h('p', null, 'Kijk op ', h('a', { href: CONTACT_URL, target: '_blank', rel: 'noopener noreferrer', text: 'DigidaveStore' }), ' (bruindav.github.io/DigidaveStore) voor contact en reacties.')]],
+];
+const DISCLAIMER = [
+  ['prototype', 'DigiVoice is een prototype', [
+    'DigiVoice is een persoonlijk project van DigiDave. Het is een prototype: je gebruikt het op eigen risico.']],
+  ['controleer', 'Controleer altijd wat de AI maakt', [
+    'Transcripties, sprekerschattingen, verslagen, vertalingen en antwoorden kunnen fouten bevatten. Lees ze na en verbeter ze voordat je ze deelt.']],
+  ['bewaren', 'Geen garantie op beschikbaarheid of bewaren', [
+    'De app kan veranderen of tijdelijk niet werken. Gesprekken worden niet bewaard en memo’s en log kunnen verloren gaan (bijvoorbeeld als browsergegevens worden gewist). Exporteer daarom op tijd en maak back-ups.']],
+  ['medisch', 'Geen medisch hulpmiddel', [
+    'De activiteitenlog is een notitiehulp. Hij is niet bedoeld om iets te meten, te diagnosticeren of te behandelen.']],
+  ['opdrachtgever', 'Mag AI van je opdrachtgever?', [
+    'Gebruik je DigiVoice voor werk, controleer dan of je opdrachtgever het gebruik van AI-tools en opnames toestaat.']],
+  ['aansprakelijkheid', 'Geen aansprakelijkheid', [
+    'DigiDave is niet aansprakelijk voor schade die ontstaat door het gebruik van DigiVoice of van wat de app maakt.']],
+];
+function viewPage(name) {
+  const def = { help: [HELP, 'Help', 'Zo werkt DigiVoice, stap voor stap.', true], privacy: [PRIVACY, 'Privacy', 'Welke gegevens er zijn, waar ze staan en wat er naar Claude gaat.', false], disclaimer: [DISCLAIMER, 'Disclaimer', 'Wat je wel en niet van DigiVoice mag verwachten.', false] }[name];
+  return h('div', { class: 'narrow infopage', id: 'page-' + name },
+    h('h1', { text: def[1] }), h('p', { class: 'muted', text: def[2] }),
+    pageBody(def[0], def[3]),
+    h('p', { class: 'muted small', text: `Versie ${VERSION} · laatst gewijzigd ${PAGE_DATE}` }),
+    pageLinks(name));
+}
+/* =====================================================================
    23. Start
    ===================================================================== */
 loadPrefs(); applyPalette(); applyScale(false);
@@ -2518,6 +2665,7 @@ window.addEventListener('orientationchange', () => setTimeout(onViewportChange, 
 window.addEventListener('error', e => { console.error('DigiVoice', e.message); });
 window.addEventListener('unhandledrejection', e => { console.error('DigiVoice async', e.reason); });
 try { history.replaceState({ s: 's0' }, ''); } catch (e) { }
+{ const hp0 = pageFromHash(); if (hp0) { pagePrev = 's0'; state.screen = hp0; } }
 render();
 storeInit().catch(e => { console.warn('opslag', e); store.mode = 'none'; render(); });
 initCaps().catch(e => { console.warn('caps', e); state.caps.dictation = state.caps.dictation || null; state.caps.sample = state.caps.sample || null; render(); });
