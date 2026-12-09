@@ -1,5 +1,5 @@
-# Versie: fix-12
-"""Playwright-tests fix-11 (bijgewerkt fix-12: draait met "Uitschrijven tijdens opname" uit): opnemen (MediaRecorder) + lokaal uitschrijven (Whisper-worker gemockt).
+# Versie: fix-13
+"""Playwright-tests fix-11 (bijgewerkt fix-12/13: draait met "Uitschrijven tijdens opname" uit): opnemen (MediaRecorder) + lokaal uitschrijven (Whisper-worker gemockt).
 Chrome krijgt een nep-microfoon met een toon (--use-fake-device-for-media-stream + --use-file-for-fake-audio-capture).
 Start zelf een lokale server (python3 -m http.server).
 
@@ -85,7 +85,7 @@ try:
         pg.on("console", lambda m: (csp.append(m.text) if CSP_RE.search(m.text) else None, errs.append(m.text) if m.type == "error" else None))
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(1000)
-        check("versie fix-12", "fix-12" in pg.locator("#hdr").inner_text())
+        check("versie fix-13", "fix-13" in pg.locator("#hdr").inner_text())
         pg.locator(".modecard").nth(1).click()
         pg.get_by_role("button", name="Nieuw gesprek").click()
         pg.locator("details.more summary").click()
@@ -103,17 +103,17 @@ try:
         d1 = secs(pg.locator("#statuspill").inner_text())
         keys = audio_keys(pg); cv = convs(pg)[0]
         check("audio in IndexedDB (stukjes) + 1 audiodeel aan gesprek", len(keys) >= 1 and len(cv["audio"]) == 1 and cv["audio"][0]["chunks"] >= 1 and cv["audio"][0]["size"] > 1000 and cv["capture"] == "record", (keys, cv.get("audio")))
-        check("audiokaart in werkruimte", "Opname · 1 deel" in pg.locator(".audiocard").inner_text())
+        check("audiokaart in werkruimte (duur en grootte, geen aantal delen; speler toont duur)", re.search(r"Opname · 0:0\d · ", pg.locator(".audiocard").inner_text()) and "deel" not in pg.locator(".audiocard strong").inner_text() and re.match(r"0:00 / 0:0[3-9]", pg.locator("#playtime").inner_text()), (pg.locator(".audiocard").inner_text()[:80], pg.locator("#playtime").inner_text()))
         # na 10 s: toestemming spraakmodel → uitschrijven (gemockte worker)
         pg.wait_for_timeout(10300)
         check("na Stop + 10 s: toestemming voor spraakmodel (Hugging Face, geen audio)", dlg(pg).count() == 1 and "Hugging Face" in dlg(pg).inner_text() and "Er gaat geen audio naartoe" in dlg(pg).inner_text())
         dlg(pg).get_by_role("button", name="Downloaden").click()
         seen = ""
         for _ in range(30):
-            if pg.locator("#trprog").count(): seen += pg.locator("#trprog").inner_text() + " | "
+            seen += pg.evaluate("(document.getElementById('trstatus') || {}).textContent || ''") + " | "
             pg.wait_for_timeout(100)
         pg.wait_for_timeout(1200)
-        check("voortgang zichtbaar (download + uitschrijven %)", "Spraakmodel downloaden" in seen and "Uitschrijven…" in seen and "%" in seen, seen[:200])
+        check("voortgang in één statusregel (download %, daarna minuten)", "Spraakmodel downloaden" in seen and "%" in seen and re.search(r"Uitschrijven: \d:\d\d van \d:\d\d klaar", seen), seen[:300])
         tl = pg.locator("#tlist").inner_text()
         runs = pg.evaluate("window.__trRuns")
         check("worker kreeg 16 kHz-audio van ca. de opnameduur, taal automatisch (Whisper herkent zelf)", len(runs) == 1 and abs(runs[0]["secs"] - d1) <= 2.5 and runs[0]["lang"] is None, (runs, d1))
@@ -138,10 +138,10 @@ try:
         # afspelen en springen
         pg.get_by_role("button", name=re.compile(r"^Luister vanaf")).last.click(); pg.wait_for_timeout(1200)
         pl = pg.evaluate("(() => { const a = document.getElementById('player'); return [a.src.startsWith('blob:'), a.currentTime, a.paused]; })()")
-        check("tik op tijd: speelt het juiste deel af (blob)", pl[0] and "Deel 2 van 2" in pg.locator("#playerlab").inner_text(), (pl, pg.locator("#playerlab").inner_text()))
+        check("tik op tijd: speelt het juiste stuk af (blob), positie na het eerste stuk", pl[0] and secs(pg.locator("#playtime").inner_text().split("/")[0]) >= d1 - 1, (pl, pg.locator("#playtime").inner_text()))
         with pg.expect_download() as dl:
             pg.get_by_role("button", name="Download audio").click()
-        check("download audio (.webm)", dl.value.suggested_filename.endswith(".webm") and "audio deel 2" in dl.value.suggested_filename, dl.value.suggested_filename)
+        check("download audio (.webm)", dl.value.suggested_filename.endswith(".webm") and "audio" in dl.value.suggested_filename, dl.value.suggested_filename)
         # besluit 33: pin houdt audio vast; zonder pin weg zodra transcript + verslag klaar zijn
         pg.get_by_role("button", name="Audio bewaren").click()
         pg.evaluate("window.__digivoice._reportMade()"); pg.wait_for_timeout(500)
@@ -190,7 +190,7 @@ try:
         pg.goto(BASE); pg.wait_for_timeout(500)
         pg.evaluate("navigator.serviceWorker.ready.then(() => true)"); pg.reload(); pg.wait_for_timeout(800)
         ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(1000)
-        check("offline: app opent", "fix-12" in pg.locator("#hdr").inner_text())
+        check("offline: app opent", "fix-13" in pg.locator("#hdr").inner_text())
         pg.locator(".modecard").nth(1).click()
         pg.get_by_role("button", name="Nieuw gesprek").click()
         pg.locator(".sticky-bottom .check input").check()
@@ -218,7 +218,7 @@ try:
         msg = ""
         for _ in range(60):
             pg.wait_for_timeout(500)
-            if pg.locator(".notice.err").count(): msg = pg.locator(".notice.err").inner_text(); break
+            if pg.locator(".notice.err, .trstatus.err").count(): msg = pg.locator(".notice.err, .trstatus.err").first.inner_text(); break
         check("zonder internet naar Hugging Face: nette melding, audio bewaard", "spraakmodel kon niet worden gedownload" in msg and "audio is bewaard" in msg, msg)
         check("echte worker: geen CSP-schendingen", not csp, csp[:3])
         errs[:] = [e for e in errs if "huggingface" not in e.lower() and "Failed to load resource" not in e and "net::" not in e]

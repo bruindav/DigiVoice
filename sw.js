@@ -1,11 +1,11 @@
-// Versie: fix-12
+// Versie: fix-13
 // DigiVoice service worker: app-shell offline, netwerk-eerst voor de app zelf, cache-eerst voor de rest.
 // Cachet nooit gebruikersdata (die staat in IndexedDB) en nooit andere domeinen.
 // fix-12: voegt COOP/COEP-headers toe aan alle eigen responses (coi-serviceworker-principe), zodat de app
 // cross-origin-geïsoleerd is en WASM met meerdere threads kan rekenen. GitHub Pages kan die headers zelf niet zetten.
 // COEP 'credentialless': het spraakmodel van Hugging Face (CORS) blijft downloadbaar.
 'use strict';
-const CACHE = 'digivoice-fix-12';
+const CACHE = 'digivoice-fix-13';
 const VENDOR = 'digivoice-vendor-tjs4.3.2-ort1.31';   // grote bestanden (WASM): blijven bewaard over versies heen
 const SHELL = ['./', 'index.html', 'app.js', 'platform.js', 'transcribe-worker.js', 'pcm-worklet.js', 'styles.css', 'manifest.webmanifest',
   'help.html', 'privacy.html', 'disclaimer.html', 'info.css',

@@ -1,4 +1,4 @@
-# Versie: fix-12
+# Versie: fix-13
 """Playwright-tests fix-12: uitschrijven tijdens de opname (PCM-vensters naar één worker-wachtrij),
 cross-origin-isolatie via de service worker, WebGPU→WASM-terugval, herstel na herladen.
 Whisper-worker gemockt (met vertraging). Nep-microfoon: toon uit een WAV-bestand.
@@ -101,15 +101,15 @@ try:
         check("cross-origin-isolatie via service worker (COOP/COEP) na eenmalig herladen", iso and pg.evaluate("typeof SharedArrayBuffer === 'function'"))
         hdr = pg.evaluate("fetch('./app.js').then(r => [r.headers.get('cross-origin-embedder-policy'), r.headers.get('cross-origin-opener-policy')])")
         check("eigen responses krijgen COEP credentialless + COOP same-origin", hdr == ["credentialless", "same-origin"], hdr)
-        check("versie fix-12", "fix-12" in pg.locator("#hdr").inner_text())
+        check("versie fix-13", "fix-13" in pg.locator("#hdr").inner_text())
         pg.locator(".modecard").nth(1).click()
         new_conv(pg); pg.wait_for_timeout(1000)
-        check("opnamescherm: uitleg 'uitschrijven terwijl je praat' + wachtrijstatus", "terwijl je praat" in pg.locator("main").inner_text() and pg.locator("#ltstatus").count() == 1)
+        check("opnamescherm: uitleg 'uitschrijven terwijl je praat' + wachtrijstatus", "terwijl je praat" in pg.locator("main").inner_text() and pg.locator("#trstatus").count() == 1)
         pg.wait_for_timeout(33000)
         live = pg.locator("#live").inner_text()
         check("tijdens de opname: eerste venster (~30 s) uitgeschreven en zichtbaar als voorlopig", "Venster 1 zin A." in live and "voorlopig" in live and "NEEMT OP" in pg.locator("#hdr").inner_text(), live[:300])
         runs = pg.evaluate("window.__runs")
-        check("venster ~30 s (geknipt op stilte, + max. 1 s overlap)", len(runs) == 1 and 26 <= runs[0]["secs"] <= 31.5, runs)
+        check("venster ≤ 30 s incl. 1 s overlap (één Whisper-pass)", len(runs) == 1 and 24 <= runs[0]["secs"] <= 30, runs)
         pg.wait_for_timeout(6000)
         pg.get_by_role("button", name="Pauze").click(); pg.wait_for_timeout(1500)
         pg.wait_for_timeout(4000)   # pauze telt niet mee
@@ -117,12 +117,12 @@ try:
         pg.get_by_role("button", name="Stop opname").click()
         seen = ""
         for _ in range(25):
-            seen += pg.evaluate("(document.getElementById('ltprog') || {}).textContent || ''") + " | "
+            seen += pg.evaluate("(document.getElementById('trstatus') || {}).textContent || ''") + " | "
             pg.wait_for_timeout(200)
         pg.wait_for_timeout(2500)
         d = secs(pg.locator("#statuspill").inner_text())
         check("duur zonder pauze (~45 s)", 41 <= d <= 49, d)
-        check("na Stop: alleen de rest, met 'Uitschrijven… nog N stuk'", "nog" in seen and "stuk" in seen, seen[:200])
+        check("na Stop: alleen de rest, statusregel in minuten", re.search(r"Uitschrijven: \d:\d\d van \d:\d\d klaar", seen) and "stuk" not in seen, seen[:200])
         runs = pg.evaluate("window.__runs")
         check("totaal 3 opdrachten: venster 1, rest deel 1 (bij pauze), rest deel 2 — geen volledige herhaling", len(runs) == 3 and runs[1]["secs"] < 16 and runs[2]["secs"] < 9, runs)
         tl = pg.locator("#tlist").inner_text()

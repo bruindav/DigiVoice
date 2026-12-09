@@ -1,4 +1,4 @@
-// Versie: fix-12
+// Versie: fix-13
 // DigiVoice route 2 (PWA) – platform-adapters. Geen gebruikersdata, geen externe verbindingen.
 // - Spraak: Web Speech API (webkitSpeechRecognition) met dezelfde interface als de artifact-capability `dictation`
 // - Service worker: registratie + melding bij een nieuwe versie

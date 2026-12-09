@@ -1,4 +1,4 @@
-// Versie: fix-12
+// Versie: fix-13
 // DigiVoice – lokale transcriptie met Whisper (transformers.js, zelf gehost in vendor/).
 // Draait als module-worker. Audio blijft op het toestel; alleen het model wordt eenmalig van huggingface.co gedownload.
 // fix-12: WebGPU als dat er is (encoder fp32, decoder q4), anders WASM met meerdere threads als de app
@@ -9,7 +9,7 @@ env.allowLocalModels = false;          // geen /models/ op onze server
 env.useBrowserCache = true;            // model in Cache API 'transformers-cache' → daarna offline
 env.useWasmCache = false;              // geen blob:-import van de WASM-factory; laadt direct uit vendor/
 
-const SR = 16000, WIN = 30 * SR, LOOK = 3 * SR;
+const SR = 16000, WIN = 30 * SR;
 const THREADS = self.crossOriginIsolated ? Math.max(1, Math.min(4, (self.navigator && navigator.hardwareConcurrency) || 1)) : 1;
 let asr = null, loaded = null, backend = null;
 
@@ -61,10 +61,14 @@ self.onmessage = async e => {
       if (!asr) throw new Error('model niet geladen');
       const t0 = performance.now();
       const audio = m.audio;
+      // fix-13: Whisper rekent altijd een vol venster van 30 s door. Verdeel daarom gelijkmatig (≤ 30 s per venster,
+      // geknipt op een stil moment) in plaats van 30 s + een klein restje dat een tweede volle rekenbeurt kost.
       const wins = []; let start = 0;
-      while (start < audio.length) {
-        let end = Math.min(audio.length, start + WIN);
-        if (end < audio.length) end = quietCut(audio, end - LOOK, end);
+      const n = Math.max(1, Math.ceil(audio.length / (29 * SR)));
+      for (let k = 0; k < n; k++) {
+        if (k === n - 1) { wins.push([start, audio.length]); break; }
+        const target = start + Math.round((audio.length - start) / (n - k));
+        const end = quietCut(audio, Math.max(start + SR, target - 2 * SR), Math.min(audio.length, target + SR, start + WIN));
         wins.push([start, end]); start = end;
       }
       const out = [];

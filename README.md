@@ -1,4 +1,4 @@
-<!-- Versie: fix-12 -->
+<!-- Versie: fix-13 -->
 # DigiVoice
 
 Gesprekken opnemen, uitschrijven op je eigen toestel en uitwerken. Gesprekken, audio, memo's en de activiteitenlog blijven op je toestel. Een privéproject van digidave.
@@ -30,6 +30,7 @@ Gesprekken opnemen, uitschrijven op je eigen toestel en uitwerken. Gesprekken, a
 ```
 python3 -m http.server 8000      # open http://localhost:8000/
 python3 tests/test_fix12.py      # uitschrijven tijdens de opname, isolatie, WebGPU-terugval (worker gemockt)
+python3 tests/test_fix13.py      # wachtrij houdt de opname bij (nepklok, 6 min), statusregel, wake lock, speler, voorrang
 python3 tests/test_fix11.py      # opnemen en uitschrijven na Stop (start zelf een lokale server; worker gemockt)
 python3 tests/test_fix9.py       # PWA-schil
 python3 tests/test_digivoice.py  # route-1-tests (op artifact/index.html)

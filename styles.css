@@ -1,4 +1,4 @@
-/* Versie: fix-12 */
+/* Versie: fix-13 */
 /* Versie: fix-9 – route 2 (PWA); geen externe fonts, systeemfont (schermen.md §5) */
 :root{color-scheme:light dark;
   --bg:light-dark(#FFFFFF,#121417);--surface:light-dark(#F3F5F7,#1E2227);--surface2:light-dark(#E8ECF0,#272C33);
@@ -250,7 +250,7 @@ table.slots tr.gap td{color:var(--muted)}
 /* fix-11: opnemen + lokaal uitschrijven */
 .recinfo{margin:6px 0}
 .meter{height:14px;border-radius:7px;background:var(--surface2);border:1px solid var(--border);overflow:hidden}
-#lvl{height:100%;width:0;background:var(--ok);transition:width .08s linear}
+#lvl{height:100%;width:0;background:var(--ok)}
 .trprog{flex-wrap:wrap}
 .trbar{height:10px;border-radius:5px;background:var(--surface2);overflow:hidden;margin-top:4px}
 .trbar>span{display:block;height:100%;width:0;background:var(--accent)}
@@ -258,6 +258,15 @@ table.slots tr.gap td{color:var(--muted)}
 /* fix-12: voorlopige tekst (uitschrijven tijdens de opname) */
 .live .ln.prov{color:var(--muted)}
 .edited.prov{border-style:dashed}
+/* fix-13: één statusregel voor uitschrijven, eigen audiospeler */
+.trstatus{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 10px;margin:6px 0;border-radius:8px;background:var(--surface)}
+.trstatus .trmsg{flex:1 1 220px}
+.trstatus .trbar{flex:1 1 100%;margin:0}
+.trstatus.muted{background:transparent;padding:2px 0}
+.trstatus.err{border:1px solid var(--danger);background:var(--danger-soft)}
+.player{flex-wrap:nowrap;margin:8px 0 2px}
+.player input[type=range]{flex:1;min-width:80px;min-height:44px;accent-color:var(--accent)}
+.player #playtime{white-space:nowrap}
 .audiocard audio{width:100%;margin:8px 0 2px}
 #updbar .upd{max-width:1600px;margin:0 auto;padding:8px 12px;background:var(--accent-soft);border-bottom:2px solid var(--accent);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .installcard{border:2px dashed var(--accent)}

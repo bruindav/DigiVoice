@@ -1,4 +1,4 @@
-<!doctype html><!-- Versie: fix-12 -->
+<!doctype html><!-- Versie: fix-13 -->
 <html lang="nl"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -30,7 +30,7 @@
 
   <section>
     <h2>Tijdens de opname</h2>
-    <p>Standaard neemt DigiVoice het geluid op en schrijft het <strong>al tijdens de opname</strong> uit op dit toestel: de tekst verschijnt in stukken van ongeveer 30 seconden en is “voorlopig” tot alles klaar is. Tijdens de opname zie je de tijd en een <strong>geluidsmeter</strong>: beweegt die, dan komt er geluid binnen. Met <strong>Actie</strong>, <strong>Besluit</strong> en <strong>Belangrijk</strong> zet je een markering op dit moment. Met <strong>Notitie</strong> voeg je iets toe wat niet is uitgesproken.</p>
+    <p>Standaard neemt DigiVoice het geluid op en schrijft het <strong>al tijdens de opname</strong> uit op dit toestel: de tekst verschijnt per halve minuut en is “voorlopig” tot alles klaar is. Eén regel laat zien hoeveel de tekst achterloopt, bijvoorbeeld “Tekst loopt ~30 s achter”. Tijdens de opname zie je de tijd en een <strong>geluidsmeter</strong>: beweegt die, dan komt er geluid binnen. Met <strong>Actie</strong>, <strong>Besluit</strong> en <strong>Belangrijk</strong> zet je een markering op dit moment. Met <strong>Notitie</strong> voeg je iets toe wat niet is uitgesproken.</p>
     <p>Wil je de tekst meteen meelezen, kies dan onder <strong>Meer opties</strong> voor <strong>Live meelezen</strong>. Dan gaat het geluid naar de spraakdienst van Google, en op Android hoor je vaak piepjes.</p>
     <p>De grote ronde knop is <strong>Pauze</strong>; daarna tik je op <strong>Hervat</strong>. De rood omrande knop <strong>Stop</strong> beëindigt de opname. Per ongeluk gestopt? Tik binnen 10 seconden in de melding op <strong>Verder opnemen</strong>, of later bovenaan het gesprek. De nieuwe opname komt in hetzelfde gesprek.</p>
     <p>De timer en de duur tellen alleen de tijd dat er echt wordt opgenomen. Pauzes, onderbrekingen en de tijd tussen Stop en Verder opnemen tellen niet mee.</p>
@@ -44,7 +44,7 @@
 
   <section>
     <h2>Uitschrijven op dit toestel</h2>
-    <p>Het uitschrijven gebeurt <strong>op dit toestel</strong>, standaard al tijdens de opname. Na <strong>Stop</strong> hoeft alleen het laatste stuk nog: je ziet “Uitschrijven… nog 1 stuk”. Loopt het toestel achter, dan maakt DigiVoice de achterstand na Stop af. Gaat er iets mis of sluit de app, dan wordt de rest later uit de bewaarde audio uitgeschreven; wat al klaar was, blijft staan.</p>
+    <p>Het uitschrijven gebeurt <strong>op dit toestel</strong>, standaard al tijdens de opname. Na <strong>Stop</strong> hoeft alleen het laatste deel nog; de statusregel toont dat in minuten, bijvoorbeeld “Uitschrijven: 3:30 van 6:09 klaar · ca. 1 min te gaan”. Een nieuwe opname gaat altijd voor: wordt er nog een ouder gesprek uitgeschreven, dan pauzeert dat en gaat het na de opname vanzelf verder. Gaat er iets mis of sluit de app, dan wordt de rest later uit de bewaarde audio uitgeschreven; wat al klaar was, blijft staan. Alleen als het echt vastloopt zie je de knop <strong>Uitschrijven hervatten</strong>. Onder <strong>Instellingen → Technische details</strong> staan meetgegevens (wachttijd en rekentijd per halve minuut, geen gespreksinhoud) die je kunt kopiëren als iets traag gaat.</p>
     <p>In Instellingen kun je <strong>Uitschrijven tijdens opname</strong> uitzetten (dat spaart batterij). DigiVoice schrijft dan pas na Stop uit, met een voortgangsbalk; met <strong>Annuleer</strong> stop je en met <strong>Uitschrijven</strong> begin je later opnieuw.</p>
     <p>DigiVoice rekent met de grafische chip (WebGPU) als je toestel dat kan, en anders met meerdere processorkernen. In Instellingen zie je waarmee er wordt gerekend en hoe snel het laatste uitschrijven was. De eerste keer na installeren of bijwerken herlaadt de app zich één keer om met meerdere kernen te kunnen rekenen.</p>
     <p>De eerste keer is daarvoor een spraakmodel nodig (Whisper, ca. 80 MB). Dat wordt na je toestemming eenmalig gedownload van Hugging Face en daarna bewaard, zodat uitschrijven ook zonder internet werkt. Gebruik daarvoor bij voorkeur wifi. Er gaat geen audio naar Hugging Face.</p>
