@@ -1,4 +1,4 @@
-# Versie: fix-9
+# Versie: fix-10
 """Playwright-tests fix-9: route 2 (PWA) in de repo-root.
 Start zelf een lokale server (python3 -m http.server) zodat service worker en manifest werken.
 
@@ -50,7 +50,7 @@ try:
     # ---------- manifest en iconen ----------
     man = json.loads(urllib.request.urlopen(BASE + "manifest.webmanifest").read())
     check("manifest: naam, start_url, scope, standalone, lang, kleuren", man["name"] == "DigiVoice" and man["short_name"] == "DigiVoice" and man["start_url"] == "./" and man["scope"] == "./"
-          and man["display"] == "standalone" and man["lang"] == "nl" and man["theme_color"] == "#121417" and man["background_color"] == "#121417")
+          and man["display"] == "standalone" and man["lang"] == "nl" and man["theme_color"] == "#121417" and man["background_color"] == "#F7F1E8")
     sizes = {}
     for ic in man["icons"]:
         d = urllib.request.urlopen(BASE + ic["src"]).read()
@@ -69,7 +69,7 @@ try:
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(1200)
         s = st(pg)
-        check("PWA laadt: versie fix-9, IndexedDB, AI pending", "fix-9" in pg.locator("#hdr").inner_text() and s["store"] == "idb" and s["ai"] == "pending", s)
+        check("PWA laadt: versie fix-10, IndexedDB, AI pending", "fix-10" in pg.locator("#hdr").inner_text() and s["store"] == "idb" and s["ai"] == "pending", s)
         check("CSP-meta aanwezig en strikt", "script-src 'self'" in pg.locator('meta[http-equiv="Content-Security-Policy"]').get_attribute("content") and "unsafe-inline" not in pg.content())
         # gesprek opnemen met Web Speech (gemockt)
         pg.locator(".modecard").nth(1).click()
@@ -172,10 +172,10 @@ try:
         ok = pg.evaluate("navigator.serviceWorker.ready.then(r => !!r.active)")
         pg.reload(); pg.wait_for_timeout(800)
         check("service worker geregistreerd en actief, pagina gecontroleerd", ok and pg.evaluate("!!navigator.serviceWorker.controller"))
-        check("cache-naam bevat fix-9", "digivoice-fix-9" in pg.evaluate("caches.keys()"))
+        check("cache-naam bevat fix-10", "digivoice-fix-10" in pg.evaluate("caches.keys()"))
         ctx.set_offline(True)
         pg.reload(); pg.wait_for_timeout(1000)
-        check("offline: app opent (fix-9, startscherm)", "fix-9" in pg.locator("#hdr").inner_text() and "Activiteitenlog" in pg.locator("main").inner_text())
+        check("offline: app opent (fix-10, startscherm)", "fix-10" in pg.locator("#hdr").inner_text() and "Activiteitenlog" in pg.locator("main").inner_text())
         pg.goto(BASE + "help.html"); pg.wait_for_timeout(500)
         check("offline: help.html opent", pg.locator("h1").inner_text() == "Help")
         ctx.set_offline(False)

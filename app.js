@@ -1,8 +1,8 @@
 'use strict';
-// Versie: fix-9 – route 2 (PWA). Afgeleid van artifact/index.html (fix-8); adapters in platform.js
+// Versie: fix-10 – route 2 (PWA). Afgeleid van artifact/index.html (fix-8); adapters in platform.js
 {
 'use strict';
-const VERSION = 'fix-9';
+const VERSION = 'fix-10';
 const AI_PENDING = true;   // fix-9: AI (Claude API) volgt in fix-11
 
 /* =====================================================================

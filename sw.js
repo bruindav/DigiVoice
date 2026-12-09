@@ -1,8 +1,8 @@
-// Versie: fix-9
+// Versie: fix-10
 // DigiVoice service worker: app-shell offline, netwerk-eerst voor de app zelf, cache-eerst voor de rest.
 // Cachet nooit gebruikersdata (die staat in IndexedDB) en nooit andere domeinen.
 'use strict';
-const CACHE = 'digivoice-fix-9';
+const CACHE = 'digivoice-fix-10';
 const SHELL = ['./', 'index.html', 'app.js', 'platform.js', 'styles.css', 'manifest.webmanifest',
   'help.html', 'privacy.html', 'disclaimer.html', 'info.css',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png', 'icons/logo-mark.png'];
