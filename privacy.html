@@ -1,4 +1,4 @@
-<!doctype html><!-- Versie: fix-9 -->
+<!doctype html><!-- Versie: fix-11 -->
 <html lang="nl"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14,26 +14,28 @@
     <p class="lead">DigiVoice verzamelt geen gegevens over jou op een server. Hieronder staat precies wat er gebeurt.</p>
   </header>
 
-  <p class="box"><strong>Kort gezegd:</strong> je gesprekken, memo’s en log blijven op je eigen toestel. Geen account, geen reclame, geen tracking en geen cookies. In deze versie gaat er niets naar AI.</p>
+  <p class="box"><strong>Kort gezegd:</strong> je opnames, transcripten, memo’s en log blijven op je eigen toestel; uitschrijven gebeurt standaard ook op je toestel. Geen account, geen reclame, geen tracking en geen cookies. In deze versie gaat er niets naar AI.</p>
 
   <section>
     <h2>Waar je gegevens staan</h2>
     <ul>
       <li><strong>Gesprekken</strong> (transcript, notities, sprekers): op dit toestel, in de opslag van de browser. Ze worden na 30 dagen automatisch verwijderd.</li>
+      <li><strong>Audio</strong>: op dit toestel, tot het transcript én het verslag gemaakt zijn (daarna automatisch verwijderd), tot je hem zelf verwijdert, of zolang je kiest voor <strong>Audio bewaren</strong>. Audio gaat nooit naar een server.</li>
       <li><strong>Memo’s en de activiteitenlog</strong>: op dit toestel, in de opslag van de browser, tot je ze wist.</li>
       <li><strong>Voorkeuren</strong> (kleurpalet en tekstgrootte): ook in de browser op dit toestel.</li>
-      <li><strong>Geluid</strong>: DigiVoice bewaart geen audio.</li>
     </ul>
   </section>
 
   <section>
     <h2>Microfoon en spraakherkenning</h2>
-    <p>DigiVoice vraagt de microfoon alleen als jij een opname, memo of log-update start. Voor de live tekst gebruikt DigiVoice de spraakherkenning van je browser. In Chrome gaat het geluid daarvoor naar de spraakdienst van Google. Is een gesprek vertrouwelijk, plak dan liever een transcript in plaats van live op te nemen.</p>
+    <p>DigiVoice vraagt de microfoon alleen als jij een opname, memo of log-update start.</p>
+    <p>Standaard schrijft DigiVoice een gesprek <strong>op je eigen toestel</strong> uit met het spraakmodel Whisper. Het geluid verlaat je toestel dan niet.</p>
+    <p>Kies je bij een gesprek voor <strong>Live meelezen</strong>, en bij memo’s en log-updates, dan gebruikt DigiVoice de spraakherkenning van je browser. In Chrome gaat het geluid daarvoor naar de spraakdienst van Google.</p>
   </section>
 
   <section>
     <h2>Opslag op je toestel</h2>
-    <p>Gesprekken, memo’s en de log staan in IndexedDB, voorkeuren in localStorage, en de bestanden van de app zelf in de cache van de browser, zodat de app ook zonder internet opent. Niets daarvan gaat naar een server. DigiVoice vraagt de browser om de opslag blijvend te maken; in Instellingen zie je of dat gelukt is.</p>
+    <p>Gesprekken, audio, memo’s en de log staan in IndexedDB, voorkeuren in localStorage, en de bestanden van de app en het spraakmodel in de cache van de browser, zodat de app en het uitschrijven ook zonder internet werken. Niets daarvan gaat naar een server. DigiVoice vraagt de browser om de opslag blijvend te maken; in Instellingen zie je of dat gelukt is.</p>
     <p>Wis je de browsergegevens of verwijder je de app, dan is alles weg. Maak daarom af en toe een back-up of exporteer je gesprekken.</p>
   </section>
 
@@ -52,9 +54,10 @@
     <p>Bij het gebruik van DigiVoice maakt je browser verbinding met een paar diensten van anderen. Die zien daarbij, zoals bij elke website, je IP-adres en browsertype:</p>
     <ul>
       <li><strong>GitHub Pages</strong> (GitHub, Inc.) host de app.</li>
-      <li><strong>Google</strong> verwerkt in Chrome de spraakherkenning als je live opneemt.</li>
+      <li><strong>Hugging Face</strong> levert eenmalig het spraakmodel (Whisper), na je toestemming. Er gaat geen audio of tekst naartoe.</li>
+      <li><strong>Google</strong> verwerkt in Chrome de spraakherkenning als je kiest voor live meelezen, en bij memo’s en log-updates.</li>
     </ul>
-    <p>DigiVoice gebruikt geen analytics, geen trackers, geen advertenties, geen cookies en geen externe lettertypen of scripts. Hoe deze diensten met gegevens omgaan, staat in hun eigen privacyverklaringen.</p>
+    <p>DigiVoice gebruikt geen analytics, geen trackers, geen advertenties, geen cookies en geen externe lettertypen of scripts; de programmatuur voor het uitschrijven (transformers.js en ONNX Runtime) staat op de eigen server van de app. Hoe deze diensten met gegevens omgaan, staat in hun eigen privacyverklaringen.</p>
   </section>
 
   <section>

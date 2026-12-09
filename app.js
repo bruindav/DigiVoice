@@ -1,8 +1,8 @@
 'use strict';
-// Versie: fix-10 – route 2 (PWA). Afgeleid van artifact/index.html (fix-8); adapters in platform.js
+// Versie: fix-11 – route 2 (PWA). Afgeleid van artifact/index.html (fix-8); adapters in platform.js; opnemen + lokaal uitschrijven (fix-11)
 {
 'use strict';
-const VERSION = 'fix-10';
+const VERSION = 'fix-11';
 const AI_PENDING = true;   // fix-9: AI (Claude API) volgt in fix-11
 
 /* =====================================================================
@@ -86,7 +86,7 @@ const state = {
   screen: 's0', currentId: null,
   tab: 'transcript', rightTab: 'verslag',
   last: { type: 'vergadering', lang: 'auto' },   // laatst gebruikt, alleen deze sessie
-  settings: { pseudo: true, aiConfirm: 'first', checklist: true, palette: 'system', textSize: 'auto' },
+  settings: { pseudo: true, aiConfirm: 'first', checklist: true, palette: 'system', textSize: 'auto', whisper: 'base' },
   checklistShown: false,
   draft: null,             // S1/S5-formulier
   caps: { dictation: undefined, sample: undefined, downloads: undefined, dictationDenied: false, sampleDenied: false },
@@ -498,6 +498,13 @@ async function loadCap(name) {
 async function initCaps() {   // route 2: platform-adapters (platform.js)
   const d = window.DVP ? DVP.makeWebSpeech() : null;
   state.caps.dictation = d; state.caps.sample = null; state.caps.downloads = null;
+  const r = window.DVP && DVP.makeRecorder ? DVP.makeRecorder(audioPut) : null;
+  state.caps.recorder = r;
+  if (r) {
+    r.onState(e => onEngineState(e || {}));
+    r.onSegment(onSeg); r.onSegmentEnd(onSegEnd);
+    r.onError(e => { console.warn('opname', e); toast('Audio opslaan lukt niet op dit toestel. De opname loopt door, maar exporteer op tijd.'); });
+  }
   if (d) {
     d.onPartial(e => onPartial(e && e.text));
     d.onFinal(e => onFinal(e && e.text));
@@ -543,7 +550,10 @@ function relT(c) { return (c.activeMs || 0) + (c.activeSince ? now() - c.activeS
 function freezeTime(c) { if (c.activeSince) { c.activeMs = (c.activeMs || 0) + (now() - c.activeSince); c.activeSince = null; } }
 function engineFor(c) {
   if (c.simulated) { if (!rec.engine || !rec.engine.simulated) rec.engine = makeSimulator(c.type); return rec.engine; }
-  return state.caps.dictation;
+  return c.capture === 'live' ? state.caps.dictation : state.caps.recorder;   // fix-11: standaard opnemen + lokaal uitschrijven
+}
+function captureAvail(kind) {
+  return kind === 'live' ? !!(state.caps.dictation && !state.caps.dictationDenied) : !!(state.caps.recorder && !state.caps.micDenied);
 }
 function guardDouble() { const n = now(); if (n < rec.lock) return false; rec.lock = n + 600; return true; }
 // Moet SYNCHROON vanuit een klik worden aangeroepen (niets awaiten ervoor)
@@ -584,7 +594,7 @@ function onStartError(c, err, fromClick) {
   }
   if (c.status === 'starting') c.status = 'ready';
   if (/not_granted|NotAllowed/i.test(code)) {
-    state.caps.dictationDenied = true;
+    if (c.capture === 'live') state.caps.dictationDenied = true; else state.caps.micDenied = true;
     state.fallbackReason = 'Geen toegang tot de microfoon. DigiVoice vraagt het niet opnieuw. Je opgenomen tekst blijft bewaard.';
     go('s5', { convId: c.id }); return;
   }
@@ -666,21 +676,23 @@ function stopRec() {
   toast('Opname gestopt', { ms: 10000, action: { label: 'Verder opnemen', fn: () => continueRec(c) } });
   const done = () => {
     commitPartial(c, !wasActive); if (rec.conv === c) rec.conv = null; render();
+    clearTimeout(c._autoTr);
+    if (untranscribed(c).length) c._autoTr = setTimeout(() => { if (c.status === 'stopped' && state.convs.includes(c)) transcribeConv(c, { auto: true }); }, 10000);
     clearTimeout(c._autoSpk);
     c._autoSpk = setTimeout(() => { if (c.status === 'stopped' && state.convs.includes(c) && frags(c).length >= 2 && aiAvailable() && frags(c).some(f => f.speaker == null)) estimateSpeakers(c, { auto: true }); }, 10000);
   };
   if (d && wasActive) Promise.resolve().then(() => d.stop()).catch(e => console.warn('stop', e)).finally(done); else done();
 }
 function canContinue(c) {
-  return c.status === 'stopped' && !(rec.conv && rec.conv !== c && rec.conv.status !== 'stopped') && !cap.active
-    && ((state.caps.dictation && !state.caps.dictationDenied) || state.mode === 'demo');
+  return c.status === 'stopped' && !(rec.conv && rec.conv !== c && rec.conv.status !== 'stopped') && !cap.active && !(ui.trBusy && ui.trBusy.conv === c)
+    && (captureAvail(c.capture || 'record') || state.mode === 'demo');
 }
 // Verder opnemen in hetzelfde gesprek (fix-7). SYNCHROON vanuit een klik: start() zonder await.
 function continueRec(c) {
   if (!c || !state.convs.includes(c) || c.status !== 'stopped') return;
   if (!canContinue(c)) { toast(rec.conv && rec.conv.status !== 'stopped' ? 'Er loopt al een andere opname.' : 'Live opnemen is hier niet beschikbaar.'); return; }
-  if (!(state.caps.dictation && !state.caps.dictationDenied)) c.simulated = true;   // demomodus zonder microfoon
-  clearTimeout(c._autoSpk);
+  if (!captureAvail(c.capture || 'record')) c.simulated = true;   // demomodus zonder microfoon
+  clearTimeout(c._autoSpk); clearTimeout(c._autoTr);
   if (ui.spkBusy && ui.spkBusy.conv === c) try { ui.spkBusy.ctrl.abort(); } catch (e) { }
   const t = now();
   const maxT = Math.max(0, ...c.items.map(i => i.t || 0));
@@ -697,7 +709,7 @@ function continueRec(c) {
 }
 function startTick() { if (!rec.tick) rec.tick = setInterval(() => { renderStatusOnly(); }, 1000); }
 function stopTick() { clearInterval(rec.tick); rec.tick = null; }
-function armNoText(c) { clearTimeout(rec.noTextTimer); rec.noTextTimer = setTimeout(() => { if (rec.conv === c && c.status === 'recording' && !rec.gotText) { const el = $('#notext'); if (el) el.classList.remove('hidden'); } }, 10000); }
+function armNoText(c) { clearTimeout(rec.noTextTimer); rec.noTextTimer = setTimeout(() => { const d = engineFor(c); const quiet = d && d.recorder ? d.peak() < 0.003 : !rec.gotText; if (rec.conv === c && c.status === 'recording' && quiet) { const el = $('#notext'); if (el) el.classList.remove('hidden'); } }, 10000); }
 function hideNoText() { clearTimeout(rec.noTextTimer); const el = $('#notext'); if (el) el.classList.add('hidden'); }
 function vibrate(p) { try { const ua = navigator.userActivation; if (ua && !ua.hasBeenActive) return; navigator.vibrate && navigator.vibrate(p); } catch (e) { /* A12 */ } }
 async function wakeOn() {
@@ -716,7 +728,7 @@ document.addEventListener('visibilitychange', () => {
     if (c && (c.status === 'recording' || c.status === 'starting')) {
       interrupt(c, 'hidden');
       rec.expectedStop = true;   // engine stopt toch; idle-melding is al verwerkt
-      const d = engineFor(c); if (d && d.simulated) d.hide();
+      const d = engineFor(c); if (d && d.hide) d.hide();
     }
     return;
   }
@@ -874,13 +886,14 @@ function render() {
   } catch (e) { console.error(e); $('#main').replaceChildren(h('div', { class: 'notice err', role: 'alert' }, h('p', { text: 'Er ging iets mis bij het tonen van dit scherm. Je gegevens zijn nog in het geheugen.' }), h('button', { type: 'button', class: 'btn', text: 'Naar start', onclick: () => go('s0') }))); }
 }
 function renderMain() {
+  cancelAnimationFrame(meterRaf);
   const m = $('#main');
   const s = state.screen;
   const c = cur();
   if ((s === 's2' || s === 's3') && !c) state.screen = 's0';
   const view = { s0: viewS0, s1: viewS1, s2: viewS2, s3: viewS3, s4: viewS4, s5: viewS5, m0: viewMemos, m1: viewMemo, l0: viewLog }[state.screen] || viewS0;
   m.replaceChildren(view(cur()));
-  if (state.screen === 's2') scrollLiveEnd(true);
+  if (state.screen === 's2') { scrollLiveEnd(true); meterLoop(); }
 }
 
 /* =====================================================================
@@ -976,6 +989,10 @@ function viewS1() {
         h('div', { class: 'field' }, h('label', { for: 's1goal' }, h('span', { text: 'Doel/agenda (optioneel)' })), h('textarea', { id: 's1goal', rows: 2, value: d.goal, oninput: e => { d.goal = e.target.value; updSum(); } }))),
       h('div', null,
         h('div', { class: 'field' }, h('span', { text: 'Deelnemers (kan ook achteraf)' }), participantEditor(d.participants, updSum)),
+        h('div', { class: 'field', role: 'radiogroup', 'aria-label': 'Manier van opnemen' }, h('span', { text: 'Manier van opnemen' }),
+          [['record', 'Opnemen, daarna uitschrijven (standaard)', 'Geen piepjes. Na Stop schrijft DigiVoice het gesprek uit op dit toestel; audio verlaat je toestel niet.'],
+           ['live', 'Live meelezen', 'Kan piepen op Android; audio gaat naar de spraakdienst van Google.']].map(([k, l, sub]) =>
+            h('label', { class: 'check' }, h('input', { type: 'radio', name: 's1capture', value: k, checked: (d.capture || 'record') === k, onchange: () => { d.capture = k; } }), h('span', null, h('strong', { text: l }), h('br'), h('span', { class: 'muted small', text: sub }))))),
         h('p', { class: 'muted small', text: 'Datum en tijd worden vastgelegd op het moment van Start.' })))),
     h('p', { class: 'small' }, 'Tip: zet Niet storen aan en blijf in deze app. ', h('button', { type: 'button', class: 'linkbtn', text: 'Meer tips', onclick: showTips })),
     h('div', { class: 'sticky-bottom' }, consent, consentInfo, startBtn, why,
@@ -998,14 +1015,13 @@ function onStartClick() {   // klikhandler: start() moet synchroon volgen
 }
 function doStart() {
   const d = getDraft();
-  const dict = state.caps.dictation;
-  if (dict === undefined && state.mode !== 'demo') { toast('Spraakherkenning wordt nog geladen. Probeer het over een paar seconden opnieuw.'); return; }
-  const c = newConv({ type: d.type, lang: d.lang, title: d.title.trim(), confidential: d.confidential, goal: d.goal.trim(), participants: d.participants.filter(p => p.name.trim()).map(p => ({ id: p.id || uid('p'), name: p.name.trim(), role: (p.role || '').trim() })), startedAt: now(), consentAt: d.consentAt || now() });
-  if (!dict || state.caps.dictationDenied) {
+  if (state.caps.recorder === undefined && state.caps.dictation === undefined && state.mode !== 'demo') { toast('Opnemen wordt nog geladen. Probeer het over een paar seconden opnieuw.'); return; }
+  const c = newConv({ capture: d.capture === 'live' ? 'live' : 'record', type: d.type, lang: d.lang, title: d.title.trim(), confidential: d.confidential, goal: d.goal.trim(), participants: d.participants.filter(p => p.name.trim()).map(p => ({ id: p.id || uid('p'), name: p.name.trim(), role: (p.role || '').trim() })), startedAt: now(), consentAt: d.consentAt || now() });
+  if (!captureAvail(c.capture)) {
     if (state.mode === 'demo') c.simulated = true;
     else {
       state.convs.unshift(c); state.draft = null;
-      state.fallbackReason = state.caps.dictationDenied ? 'Geen toegang tot de microfoon.' : 'Live opnemen werkt niet in deze browser. Gebruik Chrome of Edge.';
+      state.fallbackReason = (c.capture === 'live' ? state.caps.dictationDenied : state.caps.micDenied) ? 'Geen toegang tot de microfoon.' : 'Opnemen werkt niet in deze browser. Gebruik Chrome of Edge.';
       go('s5', { convId: c.id }); return;
     }
   }
@@ -1074,7 +1090,9 @@ function viewS2(c) {
     h('div', { id: 'langbar', style: 'flex-wrap:wrap', class: 'notice row' + (c.lang === 'auto' && c.detectedLang === 'en' && !c._langAnswered ? '' : ' hidden') }, h('span', { text: 'Dit lijkt Engels.' }),
       h('button', { type: 'button', class: 'btn sm', text: 'Engels', onclick: () => { c.lang = 'en'; c._langAnswered = true; $('#langbar').classList.add('hidden'); toast('Taal: Engels. Verslag wordt in het Engels gemaakt.'); } }),
       h('button', { type: 'button', class: 'btn quiet sm', text: 'Nederlands houden', onclick: () => { c.lang = 'nl'; c._langAnswered = true; $('#langbar').classList.add('hidden'); } })),
-    h('div', { id: 'notext', class: 'notice warn hidden' }, 'Nog geen tekst. Microfoon aan? ', h('button', { type: 'button', class: 'linkbtn', text: 'Hulp', onclick: () => { state.fallbackReason = 'Er komt geen tekst binnen. Controleer de microfoon, of gebruik een alternatief.'; go('s5', { convId: c.id }); } })),
+    (engineFor(c) && engineFor(c).recorder) ? h('div', { class: 'recinfo' }, h('div', { class: 'meter', role: 'img', 'aria-label': 'Geluidsniveau' }, h('div', { id: 'lvl' })),
+      h('p', { class: 'muted small', text: 'Opnemen. De tekst komt na Stop: DigiVoice schrijft het gesprek dan uit op dit toestel. Markeringen en notities werken gewoon.' })) : null,
+    h('div', { id: 'notext', class: 'notice warn hidden' }, (engineFor(c) && engineFor(c).recorder) ? 'Geen geluid. Staat de microfoon aan? ' : 'Nog geen tekst. Microfoon aan? ', h('button', { type: 'button', class: 'linkbtn', text: 'Hulp', onclick: () => { state.fallbackReason = 'Er komt geen tekst binnen. Controleer de microfoon, of gebruik een alternatief.'; go('s5', { convId: c.id }); } })),
     st === 'interrupted' ? h('div', { class: 'intr-panel', role: 'alert' },
       h('p', null, h('strong', { text: '! Onderbroken. ' }), reasonTxt()), h('p', { text: 'Je tekst tot dat moment is bewaard.' }),
       c.confidential ? h('p', { text: 'Vertrouwelijk gesprek: hervatten gaat niet automatisch. Bevestig met de knop.' }) : null,
@@ -1183,10 +1201,11 @@ function viewTranscript(c) {
     h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Vorige treffer', onclick: () => move(-1) }, icon('up')),
     h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Volgende treffer', onclick: () => move(1) }, icon('down')),
     h('button', { type: 'button', class: 'btn quiet sm', onclick: () => replaceAllDialog(c), text: 'Vervang overal…' })));
+  wrap.append(...audioCard(c));
   wrap.append(speakerBar(c));
   if (ui.spkBusy && ui.spkBusy.conv === c) wrap.append(h('div', { class: 'progress', role: 'status' }, h('span', { text: ui.spkBusy.msg || 'Sprekers inschatten…' }), h('button', { type: 'button', class: 'btn quiet sm', text: 'Annuleer', onclick: () => ui.spkBusy && ui.spkBusy.ctrl.abort() })));
   if (ui.spkErr && ui.spkErrConv === c) wrap.append(h('div', { class: 'notice err', role: 'alert' }, h('span', { text: ui.spkErr + ' ' }), aiAvailable() ? h('button', { type: 'button', class: 'linkbtn', text: 'Opnieuw', onclick: () => estimateSpeakers(c, {}) }) : null));
-  if (!c.items.length) wrap.append(h('div', { class: 'card' }, h('p', { text: 'Geen tekst opgenomen.' }), h('button', { type: 'button', class: 'btn', text: 'Plak transcript', onclick: () => { state.fallbackReason = ''; go('s5', { convId: c.id }); } })));
+  if (!c.items.length && !(c.audio && c.audio.length)) wrap.append(h('div', { class: 'card' }, h('p', { text: 'Geen tekst opgenomen.' }), h('button', { type: 'button', class: 'btn', text: 'Plak transcript', onclick: () => { state.fallbackReason = ''; go('s5', { convId: c.id }); } })));
   wrap.append(listBox);
   drawList();
   if (!isWide()) wrap.append(h('div', { class: 'bottombar mobile-only' }, h('button', { type: 'button', class: 'btn primary', style: 'flex:1', onclick: () => setTab('verslag') }, 'Maak verslag →')));
@@ -1205,7 +1224,7 @@ function transcriptNodes(c, hits) {
     const showEstWord = it.est && it.speaker != null && prevSpk !== it.speaker;
     prevSpk = it.speaker;
     const head = h('div', { class: 'fraghead' },
-      h('span', { class: 'ts', text: `[${fmtT(it.t)}]` }),
+      (c.audio && c.audio.length) ? h('button', { type: 'button', class: 'ts', 'aria-label': `Luister vanaf ${fmtT(it.t)}`, onclick: () => playAt(c, it.t) }, `▶ [${fmtT(it.t)}]`) : h('span', { class: 'ts', text: `[${fmtT(it.t)}]` }),
       it.speaker != null ? h('span', { class: 'spk' + (it.est ? ' est' : ''), title: it.est ? 'Schatting – nog niet bevestigd' : null }, (it.est ? '~' : '') + speakerLabel(c, it.speaker), showEstWord ? h('span', { class: 'muted', style: 'font-weight:400', text: ' (schatting)' }) : null) : null,
       it.edited ? h('span', { class: 'edited', text: 'bewerkt' }) : null,
       it.incomplete ? h('span', { class: 'incompl', text: '⚠ mogelijk onvolledig' }) : null);
@@ -1636,6 +1655,7 @@ ${header(c)}`;
     }
     if (!state.convs.includes(c)) return;
     c.report.orig.md = res.text; c.report.orig.incomplete = !!res.truncated;
+    if (!res.truncated) { c.reportMadeAt = now(); audioCleanup(c); }
     if (res.truncated) toast('Let op: het verslag is afgekapt (te lang).');
     announce('Verslag klaar');
   } catch (e) {
@@ -1830,7 +1850,7 @@ function viewS5(c) {
       h('p', { class: 'muted small', text: 'Herkent tijden als [mm:ss] en sprekers als "Naam:" aan het begin van een regel.' }),
       h('label', { for: 'upfile', class: 'field' }, h('span', { text: 'Of upload een bestand (.txt, .md, .vtt, .srt – max. 2 MB)' })), fileIn, err, goBtn, why),
     h('section', { class: 'card', style: 'margin-top:10px' }, h('h2', { text: 'Open in Chrome' }),
-      h('p', { text: 'Live opnemen werkt in Chrome en Edge (ook op Android). Open bruindav.github.io/digivoice in Chrome, of installeer DigiVoice als app.' })),
+      h('p', { text: 'Live opnemen werkt in Chrome en Edge (ook op Android). Open bruindav.github.io/DigiVoice in Chrome, of installeer DigiVoice als app.' })),
     h('section', { class: 'card', style: 'margin-top:10px' }, h('h2', { text: 'Dicteer met je toetsenbord' }),
       h('p', { text: 'Tik in het tekstvak hierboven en gebruik het microfoon-icoon van je toetsenbord (bijvoorbeeld Gboard of Samsung-toetsenbord). Na afloop tik je op "Verwerk transcript".' })));
 }
@@ -1906,7 +1926,10 @@ function importTranscript(target, text, ext) {
 function wipeConv(c) {
   if (rec.conv === c) { rec.expectedStop = true; const d = engineFor(c); try { d && d.stop && Promise.resolve(d.stop()).catch(() => {}); } catch (e) { } rec.conv = null; stopTick(); wakeOff(); }
   for (const b of [ui.repBusy, ui.chatBusy, ui.spkBusy]) if (b && b.conv === c) try { b.ctrl.abort(); } catch (e) { }
-  c.items = []; c.report = null; c.chat = []; c.participants = []; c.speakers = {};
+  if (ui.trBusy && ui.trBusy.conv === c) cancelTranscribe();
+  if (ui.player && ui.player.conv === c) stopPlayer();
+  for (const sg of c.audio || []) audioDel(sg.id);
+  c.items = []; c.report = null; c.chat = []; c.participants = []; c.speakers = {}; c.audio = [];
   state.convs = state.convs.filter(x => x !== c);
   if (state.currentId === c.id) state.currentId = null;
 }
@@ -2389,7 +2412,7 @@ function cleanItem(it) {
     if (!isStr(it.text, 20000) || !it.text.trim()) return null;
     const sp = Number.isInteger(it.speaker) && it.speaker >= 1 && it.speaker <= 99 ? it.speaker : null;
     const notes = Array.isArray(it.notes) ? it.notes.slice(0, 50).filter(n => n && isStr(n.text, 5000) && n.text.trim()).map(n => ({ id: nId(n.id, 'n'), text: n.text })) : [];
-    return { kind: 'frag', id: nId(it.id, 'f'), t, text: it.text, speaker: sp, est: it.est === true, edited: it.edited === true, incomplete: it.incomplete === true, notes };
+    return { kind: 'frag', id: nId(it.id, 'f'), t, text: it.text, speaker: sp, est: it.est === true, edited: it.edited === true, incomplete: it.incomplete === true, notes, ...(isId(it.audio) ? { audio: it.audio } : {}) };
   }
   if (it.kind === 'note') return isStr(it.text, 5000) && it.text.trim() ? { kind: 'note', id: nId(it.id, 'n'), t, text: it.text } : null;
   if (it.kind === 'mark') return ['Actie', 'Besluit', 'Belangrijk'].includes(it.label) ? { kind: 'mark', id: nId(it.id, 'm'), t, label: it.label } : null;
@@ -2427,6 +2450,11 @@ function cleanConv(o) {
     .map(m => ({ id: nId(m.id, 'q'), role: m.role, text: m.text }));
   const maxT = Math.max(0, ...c.items.map(i => i.t || 0));
   if (c.durationMs < maxT) c.durationMs = maxT + 1000;
+  c.capture = o.capture === 'live' ? 'live' : 'record';
+  c.audio = (Array.isArray(o.audio) ? o.audio : []).slice(0, 500).filter(a => a && isId(a.id) && isNum(a.t) && a.t >= 0)
+    .map(a => ({ id: a.id, t: a.t, ms: isNum(a.ms) && a.ms >= 0 ? a.ms : 0, mime: isStr(a.mime, 60) && /^audio\//.test(a.mime) ? a.mime : 'audio/webm', size: isNum(a.size) && a.size >= 0 ? a.size : 0, chunks: Number.isInteger(a.chunks) && a.chunks >= 0 ? a.chunks : 0, done: a.done === true }));
+  c.audioPinned = o.audioPinned === true; c.reportMadeAt = isTs(o.reportMadeAt) ? o.reportMadeAt : null; c.audioDeletedAt = isTs(o.audioDeletedAt) ? o.audioDeletedAt : null;
+  c.trErr = isStr(o.trErr, 400) ? o.trErr : '';
   c.activeMs = Math.max(c.activeMs, c.durationMs);
   return c;
 }
@@ -2443,7 +2471,7 @@ function serializeConv(c) { const o = {}; for (const [k, v] of Object.entries(c)
 async function saveConvs() {
   if (!pwa.loaded || (store.mode !== 'idb' && store.mode !== 'local')) return;
   let snap;
-  try { snap = JSON.stringify(state.convs.filter(c => !c.demo && hasData(c)).map(serializeConv)); } catch (e) { return; }
+  try { snap = JSON.stringify(state.convs.filter(c => !c.demo && (hasData(c) || (c.audio && c.audio.length))).map(serializeConv)); } catch (e) { return; }
   if (snap === pwa.savedSnap) return;
   pwa.savedSnap = snap;
   try {
@@ -2469,7 +2497,7 @@ async function loadConvs() {
   const limit = now() - CONV_DAYS * 86400000; const ids = new Set(state.convs.map(c => c.id)); let old = 0;
   for (const o of arr.slice(0, 2000)) {
     const c = cleanConv(o); if (!c) continue;
-    if (Math.max(c.startedAt, c.keepFrom || 0) < limit) { old++; continue; }
+    if (Math.max(c.startedAt, c.keepFrom || 0) < limit) { old++; for (const sg of c.audio || []) audioDel(sg.id); continue; }
     if (!ids.has(c.id)) { state.convs.push(c); ids.add(c.id); }
   }
   state.convs.sort((a, b) => b.startedAt - a.startedAt);
@@ -2477,6 +2505,7 @@ async function loadConvs() {
   pwa.loaded = true; pwa.savedSnap = raw && !old ? raw : null;
   if (old) toast(`${old} gesprek${old > 1 ? 'ken' : ''} ouder dan ${CONV_DAYS} dagen automatisch verwijderd.`, { ms: 7000 });
   await saveConvs();
+  audioOrphans();
 }
 function importConvFile(f) {
   if (!f) return;
@@ -2509,7 +2538,7 @@ function pwaSettings() {
     h('p', null, 'Installeren: ', inst ? h('span', { text: inst }) : h('button', { type: 'button', class: 'btn sm', text: 'Installeren', onclick: () => DVP.promptInstall().then(() => render()) })),
     h('p', null, 'Opslag blijvend: ', st),
     h('p', { text: `Gesprekken worden ${CONV_DAYS} dagen op dit toestel bewaard (nu ${state.convs.filter(c => !c.demo && hasData(c)).length}); daarna worden ze bij het openen automatisch verwijderd.` }),
-    convImportButton());
+    convImportButton(), modelSettings());
 }
 function showUpdate(apply) { pwa.update = apply; renderUpdate(); }
 function renderUpdate() {
@@ -2518,6 +2547,276 @@ function renderUpdate() {
   if (!pwa.update || recording) { box.replaceChildren(); return; }   // nooit tijdens een opname
   box.replaceChildren(h('div', { class: 'upd', role: 'status' }, h('span', { text: 'Nieuwe versie beschikbaar' }),
     h('button', { type: 'button', class: 'btn sm primary', text: 'Vernieuwen', onclick: () => { const f = pwa.update; pwa.update = null; saveConvs().finally(() => f()); } })));
+}
+
+/* =====================================================================
+   22e. Opnemen + lokaal uitschrijven (fix-11, besluiten 32/33/35/37)
+   Audio: MediaRecorder → stukjes van 10 s direct in IndexedDB (sleutel audio:<deel>:<nr>).
+   Transcriptie: Whisper in een Web Worker (transcribe-worker.js, transformers.js zelf gehost in vendor/).
+   Audio verlaat het toestel nooit. Alleen het spraakmodel komt eenmalig van huggingface.co.
+   ===================================================================== */
+const WHISPER = {
+  base: { id: 'onnx-community/whisper-base', mb: 80, label: 'Base (standaard)' },
+  small: { id: 'onnx-community/whisper-small', mb: 250, label: 'Small (alleen aanbevolen op laptop)' },
+};
+const MODEL_KEY = 'digivoice.spraakmodel';   // localStorage: alleen modelkeuze en toestemming, geen gespreksdata
+const tr = { worker: null, readyModel: null, job: null, consent: {}, cachedModels: null };
+try { const o = JSON.parse(localStorage.getItem(MODEL_KEY) || '{}'); if (o && WHISPER[o.model]) state.settings.whisper = o.model; if (o && o.consent && typeof o.consent === 'object') tr.consent = o.consent; } catch (e) { }
+if (!WHISPER[state.settings.whisper]) state.settings.whisper = 'base';
+function saveModelPrefs() { try { localStorage.setItem(MODEL_KEY, JSON.stringify({ model: state.settings.whisper, consent: tr.consent })); } catch (e) { } }
+
+/* ---------- Audio in IndexedDB ---------- */
+const audioMem = new Map();   // terugval als IndexedDB niet werkt (alleen deze sessie)
+const akey = (id, i) => `audio:${id}:${String(i).padStart(6, '0')}`;
+function aRange(id) { return IDBKeyRange.bound(`audio:${id}:`, `audio:${id}:￿`); }
+async function audioPut(id, i, blob) {
+  if (store.mode === 'idb' && store.db) {
+    const tx = store.db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(blob, akey(id, i));
+    await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); });
+  } else audioMem.set(akey(id, i), blob);
+}
+async function audioBlob(s) {
+  let parts = [];
+  if (store.mode === 'idb' && store.db) parts = await idbReq(store.db.transaction('kv', 'readonly').objectStore('kv').getAll(aRange(s.id)));
+  else parts = [...audioMem.keys()].filter(k => k.startsWith(`audio:${s.id}:`)).sort().map(k => audioMem.get(k));
+  return new Blob(parts.filter(Boolean), { type: s.mime || 'audio/webm' });
+}
+async function audioDel(id) {
+  try {
+    if (store.mode === 'idb' && store.db) {
+      const tx = store.db.transaction('kv', 'readwrite'); tx.objectStore('kv').delete(aRange(id));
+      await new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    }
+    for (const k of [...audioMem.keys()]) if (k.startsWith(`audio:${id}:`)) audioMem.delete(k);
+  } catch (e) { console.warn('audio wissen', e); }
+}
+async function audioOrphans() {   // audio zonder gesprek (bv. na een crash vóór het opslaan) opruimen
+  if (store.mode !== 'idb' || !store.db) return;
+  try {
+    const keys = await idbReq(store.db.transaction('kv', 'readonly').objectStore('kv').getAllKeys(IDBKeyRange.bound('audio:', 'audio:￿')));
+    const known = new Set(state.convs.flatMap(c => (c.audio || []).map(s => s.id)));
+    const orphan = new Set(keys.map(k => String(k).split(':')[1]).filter(id => !known.has(id)));
+    for (const id of orphan) await audioDel(id);
+  } catch (e) { console.warn('audio opruimen', e); }
+}
+const audioBytes = c => (c.audio || []).reduce((a, s) => a + (s.size || 0), 0);
+const fmtMB = b => b >= 1048576 ? `${(b / 1048576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(b / 1024))} kB`;
+const untranscribed = c => (c.audio || []).filter(s => !s.done && s.chunks > 0);
+
+/* ---------- Opname-events (deel begint/eindigt) ---------- */
+function onSeg({ segId, mime }) {
+  const c = rec.conv; if (!c) return;
+  (c.audio = c.audio || []).push({ id: segId, t: relT(c), ms: 0, mime: isStr(mime, 60) ? mime : 'audio/webm', size: 0, chunks: 0, done: false });
+  c.audioDeletedAt = null; saveConvs();
+}
+function onSegEnd({ segId, size, chunks }) {
+  const c = state.convs.find(x => (x.audio || []).some(s => s.id === segId)); if (!c) return;
+  const s = c.audio.find(x => x.id === segId);
+  s.size = size || 0; s.chunks = chunks || 0; s.ms = Math.max(0, relT(c) - s.t);
+  if (!s.chunks) c.audio = c.audio.filter(x => x !== s);
+  saveConvs();
+}
+
+/* ---------- Niveaumeter ---------- */
+let meterRaf = 0;
+function meterLoop() {
+  cancelAnimationFrame(meterRaf);
+  const bar = $('#lvl'); const c = rec.conv; const d = c && engineFor(c);
+  if (!bar || !d || !d.recorder || state.screen !== 's2') return;
+  const v = c.status === 'recording' ? d.level() : 0;
+  bar.style.width = Math.min(100, Math.round(Math.sqrt(v) * 180)) + '%';   // wortelschaal: zacht praten is ook zichtbaar
+  meterRaf = requestAnimationFrame(meterLoop);
+}
+
+/* ---------- Spraakmodel: toestemming, laden ---------- */
+async function modelCached(model) {
+  try {
+    if (!('caches' in window)) return false;
+    const cache = await caches.open('transformers-cache'); const keys = await cache.keys();
+    return keys.some(r => r.url.includes('/' + model + '/') && /\.onnx/.test(r.url));
+  } catch (e) { return false; }
+}
+async function ensureModelOk() {
+  const m = WHISPER[state.settings.whisper];
+  if (tr.consent[m.id] || await modelCached(m.id)) return true;
+  const ok = await openDialog({ title: 'Spraakmodel downloaden', body: [
+    h('p', { text: `Om op dit toestel uit te schrijven heeft DigiVoice een spraakmodel nodig (Whisper ${state.settings.whisper}, ca. ${m.mb} MB). Dat wordt eenmalig gedownload van Hugging Face en daarna op dit toestel bewaard, zodat uitschrijven ook offline werkt.` }),
+    h('p', null, h('strong', { text: 'Er gaat geen audio naartoe.' }), ' Je opname blijft op dit toestel.'),
+    h('p', { class: 'muted small', text: 'Advies: gebruik wifi.' })],
+    buttons: [{ label: 'Later', value: false }, { label: 'Downloaden', kind: 'primary', value: true, focus: true }], cancelValue: false });
+  if (ok) { tr.consent[m.id] = true; saveModelPrefs(); }
+  return !!ok;
+}
+function trWorker() {
+  if (!tr.worker) {
+    tr.worker = new Worker('transcribe-worker.js', { type: 'module' });
+    tr.worker.onmessage = e => { const j = tr.job; if (j) j.onMsg(e.data || {}); };
+    tr.worker.onerror = e => { const j = tr.job; if (j) j.fail(new Error('Het uitschrijfprogramma kon niet starten' + (e && e.message ? `: ${e.message}` : '.'))); };
+  }
+  return tr.worker;
+}
+function trKill() { try { tr.worker && tr.worker.terminate(); } catch (e) { } tr.worker = null; tr.readyModel = null; }
+function workerJob(msg, transfer, onProgress) {
+  return new Promise((resolve, reject) => {
+    const w = trWorker();
+    tr.job = { onMsg: m => { if (m.type === 'error') { tr.job = null; reject(new Error(m.message)); } else if (m.type === 'ready' || m.type === 'result') { tr.job = null; resolve(m); } else onProgress && onProgress(m); },
+      fail: err => { tr.job = null; trKill(); reject(err); } };
+    w.postMessage(msg, transfer || []);
+  });
+}
+async function loadModel(onPct) {
+  const m = WHISPER[state.settings.whisper];
+  if (tr.readyModel === m.id) return;
+  const files = {};
+  await workerJob({ type: 'load', model: m.id }, null, p => {
+    if (p.type !== 'dl') return;
+    files[p.file] = { l: p.loaded, t: p.total };
+    const v = Object.values(files); const tot = v.reduce((a, x) => a + (x.t || 0), 0); const got = v.reduce((a, x) => a + (x.l || 0), 0);
+    onPct(tot ? Math.min(100, Math.round(100 * got / tot)) : 0, got);
+  });
+  tr.readyModel = m.id; tr.cachedModels = null;
+}
+async function decode16k(blob) {
+  const ab = await blob.arrayBuffer();
+  const ctx = new OfflineAudioContext(1, 16000, 16000);
+  const buf = await ctx.decodeAudioData(ab);
+  if (buf.numberOfChannels === 1) return buf.getChannelData(0).slice();
+  const out = new Float32Array(buf.length);
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < d.length; i++) out[i] += d[i] / buf.numberOfChannels; }
+  return out;
+}
+const whisperLang = c => c.lang === 'en' ? 'english' : c.lang === 'nl' ? 'dutch' : null;   // auto: Whisper herkent de taal zelf
+const NOISE = /^\s*[[(（]?\s*(muziek|music|blank_audio|geluid|stilte|silence|applaus|inaudible|onverstaanbaar)?\s*[\])）]?\s*$/i;
+function insertFrags(c, s, chunks) {
+  for (const ch of chunks || []) {
+    const text = String(ch.text || '').replace(/\s+/g, ' ').trim();
+    if (!text || NOISE.test(text)) continue;
+    const t = Math.round(s.t + Math.max(0, Number(ch.start) || 0) * 1000);
+    c.items.push({ kind: 'frag', id: uid('f'), t: s.ms ? Math.min(t, s.t + s.ms) : t, text, speaker: null, est: false, edited: false, incomplete: false, notes: [], audio: s.id });
+  }
+  c.items.sort((a, b) => (a.t || 0) - (b.t || 0));   // stabiel: markeringen/naden blijven op hun plek
+}
+function updTrUi() {
+  const b = ui.trBusy; const el = $('#trprog'); if (!b || !el) return;
+  const t = el.querySelector('.trmsg'); if (t) t.textContent = b.msg;
+  const bar = el.querySelector('.trbar > span'); if (bar) bar.style.width = (b.pct || 0) + '%';
+  el.setAttribute('aria-valuenow', String(b.pct || 0));
+}
+async function transcribeConv(c, { auto } = {}) {
+  if (ui.trBusy || !state.convs.includes(c) || c.status !== 'stopped') return;
+  const todo = untranscribed(c); if (!todo.length) return;
+  if (!(await ensureModelOk())) { if (auto) toast('Uitschrijven uitgesteld. Tik op Uitschrijven als je wilt beginnen.'); render(); return; }
+  if (c.status !== 'stopped') return;
+  ui.trBusy = { conv: c, pct: 0, msg: 'Spraakmodel laden…', cancelled: false }; c.trErr = ''; wakeOn(); render();
+  try {
+    await loadModel((pct, got) => { if (!ui.trBusy) return; ui.trBusy.pct = pct; ui.trBusy.msg = `Spraakmodel downloaden… ${pct}% (${fmtMB(got)})`; updTrUi(); });
+    const total = todo.reduce((a, s) => a + (s.ms || 1), 0); let doneMs = 0; const t0 = now();
+    for (const s of todo) {
+      if (!ui.trBusy || ui.trBusy.cancelled) throw { cancelled: true };
+      ui.trBusy.msg = 'Audio voorbereiden…'; updTrUi();
+      const pcm = await decode16k(await audioBlob(s));
+      const res = await workerJob({ type: 'run', audio: pcm, lang: whisperLang(c) }, [pcm.buffer], p => {
+        if (p.type !== 'progress' || !ui.trBusy) return;
+        const frac = (doneMs + (s.ms || 1) * p.done / p.total) / total;
+        const left = frac > 0.02 ? Math.round((now() - t0) * (1 - frac) / frac / 60000) : null;
+        ui.trBusy.pct = Math.round(frac * 100);
+        ui.trBusy.msg = `Uitschrijven… ${ui.trBusy.pct}%` + (left == null ? '' : left < 1 ? ' · nog minder dan een minuut' : ` · nog ca. ${left} min`);
+        updTrUi();
+      });
+      if (!state.convs.includes(c)) return;
+      insertFrags(c, s, res.chunks); s.done = true; doneMs += s.ms || 1; saveConvs();
+    }
+    if (c.lang === 'auto') c.detectedLang = detectLang(frags(c).map(f => f.text).join(' ')) || c.detectedLang;
+    toast('Uitgeschreven op dit toestel.'); announce('Uitschrijven klaar');
+    audioCleanup(c);
+  } catch (e) {
+    if (e && e.cancelled) toast('Uitschrijven gestopt. Je audio is bewaard; tik later op Uitschrijven.');
+    else {
+      const msg = String((e && e.message) || e);
+      c.trErr = /fetch|network|load failed|NetworkError/i.test(msg) && tr.readyModel == null
+        ? 'Het spraakmodel kon niet worden gedownload. Controleer je internetverbinding en probeer het opnieuw. Je audio is bewaard.'
+        : 'Uitschrijven lukte niet: ' + msg.slice(0, 200) + '. Je audio is bewaard.';
+      console.warn('transcriptie', e);
+    }
+  } finally { ui.trBusy = null; wakeOff(); render(); }
+}
+function cancelTranscribe() { if (!ui.trBusy) return; ui.trBusy.cancelled = true; const j = tr.job; trKill(); if (j) j.fail({ cancelled: true }); }
+/* Besluit 33: audio blijft tot transcript én verslag gemaakt zijn; daarna automatisch weg, tenzij bewaard (pin). */
+function audioCleanup(c) {
+  if (!c.audio || !c.audio.length || c.audioPinned) return;
+  if (untranscribed(c).length || !c.reportMadeAt) return;
+  deleteAudio(c, true);
+}
+async function deleteAudio(c, auto) {
+  const ids = (c.audio || []).map(s => s.id); c.audio = []; c.audioDeletedAt = now();
+  if (ui.player && ui.player.conv === c) stopPlayer();
+  for (const id of ids) await audioDel(id);
+  saveConvs(); render();
+  toast(auto ? 'Audio automatisch verwijderd (transcript en verslag zijn klaar).' : 'Audio verwijderd.');
+}
+
+/* ---------- Afspelen ---------- */
+function stopPlayer() { const p = ui.player; if (!p) return; try { p.el && p.el.pause(); } catch (e) { } if (p.url) URL.revokeObjectURL(p.url); ui.player = null; }
+async function playAt(c, t) {
+  const segs = c.audio || []; if (!segs.length) return;
+  let s = segs.filter(x => x.t <= t + 500).pop() || segs[0];
+  const off = Math.max(0, (t - s.t) / 1000);
+  let p = ui.player;
+  if (!p || p.conv !== c || p.seg !== s.id) {
+    stopPlayer();
+    const blob = await audioBlob(s); const url = URL.createObjectURL(blob);
+    p = ui.player = { conv: c, seg: s.id, url, el: null };
+  }
+  const el = $('#player'); if (!el) return;
+  if (el.src !== p.url) el.src = p.url;
+  p.el = el;
+  const go2 = () => { try { el.currentTime = off; } catch (e) { } el.play().catch(() => { }); };
+  if (el.readyState >= 1) go2(); else el.addEventListener('loadedmetadata', go2, { once: true });
+  const lab = $('#playerlab'); if (lab) lab.textContent = `Deel ${segs.indexOf(s) + 1} van ${segs.length} · vanaf [${fmtT(t)}]`;
+}
+async function downloadAudio(c) {
+  const segs = c.audio || []; if (!segs.length) return;
+  const s = (ui.player && ui.player.conv === c && segs.find(x => x.id === ui.player.seg)) || segs[0];
+  const ext = /mp4/.test(s.mime) ? 'm4a' : /ogg/.test(s.mime) ? 'ogg' : 'webm';
+  try { await saveFile(`${fmtDate(c.startedAt)} ${safeFile(titleOf(c))} – audio deel ${segs.indexOf(s) + 1}.${ext}`, await audioBlob(s), s.mime); }
+  catch (e) { toast('Downloaden lukte niet.'); }
+}
+function audioCard(c) {
+  const segs = c.audio || [];
+  const busy = ui.trBusy && ui.trBusy.conv === c;
+  const todo = untranscribed(c).length;
+  const nodes = [];
+  if (busy) nodes.push(h('div', { class: 'progress trprog', id: 'trprog', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(ui.trBusy.pct || 0), 'aria-label': 'Voortgang uitschrijven' },
+    h('div', { class: 'col', style: 'flex:1' }, h('span', { class: 'trmsg', text: ui.trBusy.msg }), h('div', { class: 'trbar' }, h('span', { style: `width:${ui.trBusy.pct || 0}%` }))),
+    h('button', { type: 'button', class: 'btn quiet sm', text: 'Annuleer', onclick: cancelTranscribe })));
+  if (c.trErr && !busy) nodes.push(h('div', { class: 'notice err', role: 'alert' }, h('span', { text: c.trErr + ' ' }), h('button', { type: 'button', class: 'linkbtn', text: 'Opnieuw', onclick: () => transcribeConv(c) })));
+  if (todo && !busy && c.status === 'stopped') nodes.push(h('div', { class: 'notice row', style: 'flex-wrap:wrap' }, h('span', { text: `${todo} audiodeel${todo > 1 ? 'en' : ''} nog niet uitgeschreven.` }), h('button', { type: 'button', class: 'btn primary sm', id: 'trbtn', onclick: () => transcribeConv(c) }, 'Uitschrijven')));
+  if (segs.length) {
+    nodes.push(h('section', { class: 'card audiocard' },
+      h('div', { class: 'row', style: 'justify-content:space-between' }, h('strong', { text: `Opname · ${segs.length} deel${segs.length > 1 ? 'en' : ''} · ${fmtMB(audioBytes(c))}` }),
+        c.audioPinned ? h('span', { class: 'tag ok', text: 'wordt bewaard' }) : h('span', { class: 'tag', text: 'tijdelijk' })),
+      h('audio', { id: 'player', controls: true, preload: 'none' }),
+      h('p', { class: 'muted small', id: 'playerlab', text: 'Tik op een tijd in het transcript om daar te luisteren.' }),
+      h('div', { class: 'row' },
+        h('button', { type: 'button', class: 'btn sm', onclick: () => playAt(c, segs[0].t) }, 'Afspelen'),
+        h('button', { type: 'button', class: 'btn quiet sm', 'aria-pressed': String(!!c.audioPinned), onclick: () => { c.audioPinned = !c.audioPinned; saveConvs(); render(); toast(c.audioPinned ? 'Audio wordt bewaard tot je hem zelf verwijdert.' : 'Audio wordt weer automatisch verwijderd als transcript en verslag klaar zijn.'); } }, c.audioPinned ? 'Niet meer bewaren' : 'Audio bewaren'),
+        h('button', { type: 'button', class: 'btn quiet sm', onclick: () => downloadAudio(c) }, 'Download audio'),
+        h('button', { type: 'button', class: 'btn danger sm', onclick: () => openDialog({ title: 'Audio verwijderen?', body: [h('p', { text: todo ? 'Let op: nog niet alles is uitgeschreven. Zonder audio kan dat niet meer.' : 'Het transcript blijft staan; alleen de opname wordt van dit toestel verwijderd.' })],
+          buttons: [{ label: 'Annuleer', focus: true }, { label: 'Verwijder audio', kind: 'danger solid', onClick: () => { deleteAudio(c, false); } }] }) }, 'Audio verwijderen')),
+      h('p', { class: 'muted small', text: c.audioPinned ? 'Je hebt gekozen om de audio te bewaren.' : 'De audio wordt automatisch verwijderd zodra het transcript én het verslag gemaakt zijn. Kies “Audio bewaren” om hem te houden.' })));
+  } else if (c.audioDeletedAt) nodes.push(h('p', { class: 'muted small', text: `Audio verwijderd op ${fmtDateNl(c.audioDeletedAt)}; het transcript is bewaard.` }));
+  return nodes;
+}
+function modelSettings() {
+  const st = h('span', { id: 'modelstatus', text: 'controleren…' });
+  modelCached(WHISPER[state.settings.whisper].id).then(v => { st.textContent = v ? 'op dit toestel (werkt offline)' : 'nog niet gedownload'; });
+  const est = h('span', { id: 'storeest', text: '…' });
+  if (window.DVP && DVP.estimate) DVP.estimate().then(e => { est.textContent = e && e.usage != null ? `${fmtMB(e.usage)} gebruikt` + (e.quota ? ` van ca. ${fmtMB(e.quota)}` : '') : 'onbekend'; });
+  const audioTot = state.convs.reduce((a, c) => a + audioBytes(c), 0);
+  return h('section', { class: 'card' }, h('h2', { text: 'Uitschrijven op dit toestel' }),
+    h('div', { class: 'field' }, h('span', { text: 'Spraakmodel' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'Spraakmodel' }, Object.entries(WHISPER).map(([k, m]) => h('button', { type: 'button', 'aria-pressed': String(state.settings.whisper === k), text: m.label, onclick: () => { state.settings.whisper = k; saveModelPrefs(); trKill(); render(); } })))),
+    h('p', { class: 'small' }, 'Model: ', st, `. Grootte ca. ${WHISPER[state.settings.whisper].mb} MB, eenmalig van Hugging Face; er gaat geen audio naartoe.`),
+    h('p', { class: 'small' }, 'Opslag: ', est, `. Audio van gesprekken: ${fmtMB(audioTot)}.`));
 }
 
 /* =====================================================================
@@ -2548,5 +2847,5 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveC
 window.addEventListener('pagehide', () => saveConvs(true));
 initCaps().catch(e => { console.warn('caps', e); state.caps.dictation = state.caps.dictation || null; state.caps.sample = state.caps.sample || null; render(); });
 // Testhaak (alleen lezen, geen gegevens naar buiten): handig voor Playwright-tests
-window.__digivoice = { version: VERSION, get state() { return { screen: state.screen, convs: state.convs.length, mode: state.mode, zoom: scale.zoom, effWidth: effWidth(), palette: state.settings.palette, textSize: state.settings.textSize, memos: P.memos.length, log: P.log.length, store: store.mode, saved: pwa.savedCount, ai: AI_PENDING ? 'pending' : 'on' }; }, saveNow: () => saveConvs(true) };
+window.__digivoice = { version: VERSION, get state() { return { screen: state.screen, convs: state.convs.length, mode: state.mode, zoom: scale.zoom, effWidth: effWidth(), palette: state.settings.palette, textSize: state.settings.textSize, memos: P.memos.length, log: P.log.length, store: store.mode, saved: pwa.savedCount, ai: AI_PENDING ? 'pending' : 'on' }; }, saveNow: () => saveConvs(true), _reportMade: () => { const c = cur(); if (c) { c.reportMadeAt = now(); audioCleanup(c); } } };   // _reportMade: alleen voor tests (verslag komt in fix-12)
 }

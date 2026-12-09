@@ -1,4 +1,4 @@
-<!-- Versie: fix-8 -->
+<!-- Versie: fix-11 -->
 # DigiVoice – Functioneel ontwerp
 
 | Versie | Status | Product owner | Datum |
@@ -367,7 +367,7 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 
 Route 2 wordt ingepland (besluit 30); uitwerking en fasering in **`docs/route2-plan.md`**.
 
-| Aspect | Route 1 – Claude-artifact | Route 2 – PWA op GitHub Pages (`bruindav.github.io/digivoice`) |
+| Aspect | Route 1 – Claude-artifact | Route 2 – PWA op GitHub Pages (`bruindav.github.io/DigiVoice`) |
 |---|---|---|
 | Vorm | Eén `index.html`, broncode in `bruindav/digivoice` | Installeerbare PWA: manifest, service worker, losse bestanden, `help.html`/`privacy.html`/`disclaimer.html` + `info.css` |
 | Installeren / URL-balk | Niet mogelijk | Icoon op startscherm/bureaublad, `display: standalone` (eis Dave, alle apps) |
@@ -458,11 +458,12 @@ Route 2 wordt ingepland (besluit 30); uitwerking en fasering in **`docs/route2-p
 | 29 | Opnameduur (2026-12-09) | De duur (timer en verslagkop) telt alleen echt opgenomen tijd; pauzes, onderbrekingen en gestopte periodes (naden, fix-7) tellen niet mee. Gaten blijven zichtbaar in het transcript en als "Opname onderbroken: N keer, totaal X min" |
 | 30 | Route 2 (2026-12-09) | Overstap naar PWA op GitHub Pages wordt ingepland, vanwege de projectinstructie installeerbaar + geen URL-balk + terugknopbescherming; plan in `docs/route2-plan.md` |
 | 31 | Icoon (2026-12-09) | UI-agent maakt 3 varianten; Dave kiest |
-| 32 | Transcriptie route 2 | Per gesprek kiesbaar; standaard volgt Vertrouwelijk: niet vertrouwelijk = live Web Speech, vertrouwelijk = opnemen + lokaal Whisper |
+| 32 | Transcriptie route 2 | Per gesprek kiesbaar; standaard volgt Vertrouwelijk: niet vertrouwelijk = live Web Speech, vertrouwelijk = opnemen + lokaal Whisper. **Bijgesteld door besluit 37** (standaard altijd opnemen + Whisper) |
 | 33 | Audio bewaren | Audio blijft op het toestel tot transcriptie én verslag gemaakt zijn, daarna automatisch verwijderd; optie om audio expliciet te bewaren. Transcript wordt bewaard |
 | 34 | Gesprekken bewaren (route 2) | Op het toestel (IndexedDB), 30 dagen, met wisknop; vervangt besluit 3 voor route 2 |
 | 35 | Whisper-model | base op telefoon, small optioneel op laptop |
 | 36 | Claude API | Direct vanuit de browser met eigen sleutel, strikte CSP en bestedingslimiet; proxy pas bij gebruik door anderen |
+| 37 | Standaard opnamemodus route 2 (2026-12-09, na test op A54) | Standaard = **opnemen (MediaRecorder) en daarna lokaal uitschrijven met Whisper**, ook als het gesprek niet vertrouwelijk is. Reden: Web Speech piept op Android bij elke (her)start en leverde na stilte geen tekst. Live meelezen (Web Speech, audio via Google) blijft een keuze onder Meer opties. Stelt besluit 32 bij |
 
 ## 10. Open vragen voor Dave
 
@@ -479,3 +480,4 @@ Geen open vragen op dit moment.
 | fix-1 | 2026-12-01 | Besluiten 19–22 (akkoord-vinkje zonder AI-vermelding, wiki-markup geschrapt, versienummer mobiel, privacytekst) |
 | fix-4 | 2026-12-02 | F14 Memo, F15 Activiteitenlog, F16 Back-up/terugzetten; besluiten 23–28; dataflow/opslag aangepast, D12–D13, A3 aangepast, A13–A14, routetabel, buiten scope |
 | fix-8 | 2026-12-09 | Besluiten 29 (opnameduur alleen opgenomen tijd) en 30 (route 2 ingepland); §6 routetabel herzien (installeren, terugknop, transcriptiekeuze, API, offline), verwijzing naar `docs/route2-plan.md` |
+| fix-11 | 2026-12-09 | Besluit 37 (standaard opnemen + lokaal Whisper, live meelezen als keuze); besluit 32 bijgesteld; Pages-URL met hoofdletters (bruindav.github.io/DigiVoice) |

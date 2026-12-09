@@ -1,4 +1,4 @@
-/* Versie: fix-9 */
+/* Versie: fix-11 */
 /* Versie: fix-9 – route 2 (PWA); geen externe fonts, systeemfont (schermen.md §5) */
 :root{color-scheme:light dark;
   --bg:light-dark(#FFFFFF,#121417);--surface:light-dark(#F3F5F7,#1E2227);--surface2:light-dark(#E8ECF0,#272C33);
@@ -247,5 +247,14 @@ table.slots tr.gap td{color:var(--muted)}
 :root[data-palette="contrast"]{color-scheme:dark;--bg:#000000;--surface:#121212;--surface2:#1E1E1E;--text:#FFFFFF;--muted:#E0E0E0;--border:#FFFFFF;--accent:#FFD400;--on-accent:#000000;--accent-soft:#3A3000;--danger:#FF6E6E;--on-danger:#000000;--danger-soft:#3D0000;--warn:#FFA94D;--warn-bg:#3D2600;--ok:#7CFC8A;--focus:#00E5FF}
 /* fix-9: PWA-onderdelen */
 #updbar:empty{display:none}
+/* fix-11: opnemen + lokaal uitschrijven */
+.recinfo{margin:6px 0}
+.meter{height:14px;border-radius:7px;background:var(--surface2);border:1px solid var(--border);overflow:hidden}
+#lvl{height:100%;width:0;background:var(--ok);transition:width .08s linear}
+.trprog{flex-wrap:wrap}
+.trbar{height:10px;border-radius:5px;background:var(--surface2);overflow:hidden;margin-top:4px}
+.trbar>span{display:block;height:100%;width:0;background:var(--accent)}
+.audiocard{margin:8px 0}
+.audiocard audio{width:100%;margin:8px 0 2px}
 #updbar .upd{max-width:1600px;margin:0 auto;padding:8px 12px;background:var(--accent-soft);border-bottom:2px solid var(--accent);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .installcard{border:2px dashed var(--accent)}

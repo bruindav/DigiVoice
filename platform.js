@@ -1,4 +1,4 @@
-// Versie: fix-9
+// Versie: fix-11
 // DigiVoice route 2 (PWA) – platform-adapters. Geen gebruikersdata, geen externe verbindingen.
 // - Spraak: Web Speech API (webkitSpeechRecognition) met dezelfde interface als de artifact-capability `dictation`
 // - Service worker: registratie + melding bij een nieuwe versie
@@ -78,6 +78,91 @@ window.DVP = (() => {
     };
   }
 
+
+  /* ---------- Opnemen met MediaRecorder (fix-11) ----------
+     Zelfde interface als de spraak-adapters (start/stop/onState), plus segmenten:
+     elke start (en elke 5 minuten) begint een nieuw, los afspeelbaar audiodeel; stukjes van 10 s worden direct
+     via putChunk(segId, index, blob) opgeslagen, zodat bij een crash of app-wissel niets verloren gaat.
+     Geen live tekst en dus ook geen piepjes of herstarts. */
+  function makeRecorder(putChunk) {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return null;
+    const MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/ogg;codecs=opus'];
+    const mime = MIMES.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
+    const H = { s: [], seg: [], segend: [], err: [] };
+    const emit = (k, v) => H[k].forEach(fn => { try { fn(v); } catch (e) { console.error(e); } });
+    const SEG_MS = 5 * 60 * 1000, SLICE = 10000;
+    let stream = null, mr = null, seg = null, rot = null, actx = null, analyser = null, buf = null, listening = false, peak = 0;
+    async function openStream() {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      const tr = stream.getAudioTracks()[0];
+      if (tr) tr.addEventListener('ended', () => { if (listening) fail('track_ended'); });
+      try {
+        actx = new (window.AudioContext || window.webkitAudioContext)();
+        const src = actx.createMediaStreamSource(stream); analyser = actx.createAnalyser(); analyser.fftSize = 1024;
+        src.connect(analyser); buf = new Float32Array(analyser.fftSize);
+        if (actx.state === 'suspended') actx.resume().catch(() => {});
+      } catch (e) { analyser = null; }
+    }
+    function startSeg() {
+      const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      let r;
+      try { r = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 32000 } : undefined); }
+      catch (e) { r = new MediaRecorder(stream); }
+      const sg = { id, n: 0, size: 0, mime: (r.mimeType || mime || 'audio/webm').split(';')[0] + (/opus/.test(r.mimeType || mime) ? ';codecs=opus' : ''), pending: [] };
+      r.ondataavailable = e => {
+        if (!e.data || !e.data.size) return;
+        const i = sg.n++; sg.size += e.data.size;
+        sg.pending.push(Promise.resolve().then(() => putChunk(sg.id, i, e.data)).catch(err => emit('err', { code: 'save_failed', message: String(err && err.message || err) })));
+      };
+      r.onerror = () => { if (listening) fail('recorder_error'); };
+      r.start(SLICE); mr = r; seg = sg;
+      emit('seg', { segId: id, mime: sg.mime });
+      rot = setTimeout(rotate, SEG_MS);
+    }
+    function endSeg() {
+      return new Promise(res => {
+        const r = mr, sg = seg; clearTimeout(rot); mr = null; seg = null;
+        if (!r) { res(); return; }
+        r.onstop = async () => { await Promise.all(sg.pending); emit('segend', { segId: sg.id, size: sg.size, chunks: sg.n }); res(); };
+        try { r.stop(); } catch (e) { res(); }
+        setTimeout(res, 4000);   // nooit blijven hangen
+      });
+    }
+    function rotate() { if (!listening) return; const old = endSeg(); startSeg(); return old; }
+    function release() {
+      try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) { }
+      try { actx && actx.close(); } catch (e) { }
+      stream = null; actx = null; analyser = null;
+    }
+    function fail(reason) { if (!listening) return; listening = false; endSeg().then(release); emit('s', { state: 'idle', reason }); }
+    return {
+      recorder: true, mime,
+      start() {
+        return (async () => {
+          if (listening) return;
+          try { await openStream(); }
+          catch (e) {
+            const n = e && e.name;
+            throw { code: n === 'NotAllowedError' || n === 'SecurityError' ? 'not_granted' : n === 'NotFoundError' ? 'no_microphone' : 'start_failed', message: String(e && e.message || e) };
+          }
+          listening = true; peak = 0;
+          emit('s', { state: 'listening' });
+          startSeg();
+        })();
+      },
+      async stop() { if (!listening) { release(); return; } listening = false; await endSeg(); release(); emit('s', { state: 'idle', reason: 'stopped' }); },
+      hide() { fail('hidden'); },
+      level() {
+        if (!analyser || !buf) return 0;
+        analyser.getFloatTimeDomainData(buf); let sum = 0; for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        const v = Math.sqrt(sum / buf.length); if (v > peak) peak = v; return v;
+      },
+      peak: () => peak,
+      onPartial() { }, onFinal() { },
+      onState(fn) { H.s.push(fn); }, onSegment(fn) { H.seg.push(fn); }, onSegmentEnd(fn) { H.segend.push(fn); }, onError(fn) { H.err.push(fn); },
+    };
+  }
+
   /* ---------- Service worker ---------- */
   function registerSW(onUpdate) {
     if (!('serviceWorker' in navigator)) return;
@@ -110,7 +195,8 @@ window.DVP = (() => {
     try { if (!navigator.storage || !navigator.storage.persist) return null; if (await navigator.storage.persisted()) return true; return await navigator.storage.persist(); }
     catch (e) { return null; }
   }
+  async function estimate() { try { return navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) { return null; } }
   async function isPersisted() { try { return navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) { return null; } }
 
-  return { makeWebSpeech, registerSW, canInstall: () => !!deferred, onInstallChange: f => installListeners.push(f), promptInstall, standalone, persistStorage, isPersisted };
+  return { makeWebSpeech, makeRecorder, registerSW, canInstall: () => !!deferred, onInstallChange: f => installListeners.push(f), promptInstall, standalone, persistStorage, isPersisted, estimate };
 })();

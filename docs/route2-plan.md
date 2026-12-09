@@ -1,4 +1,4 @@
-<!-- Versie: fix-8 -->
+<!-- Versie: fix-11 -->
 # DigiVoice – Plan overstap naar route 2 (PWA op GitHub Pages)
 
 | Versie | Status | Product owner | Datum |
@@ -9,7 +9,7 @@ Basis: `docs/ontwerp.md` (besluiten t/m 30), fix-notities 2–7, `docs/standaard
 
 ## 1. Doel
 
-Nieuwe projectinstructie (alle apps van Dave): *elke app is installeerbaar met een icoon, toont na installatie geen URL-balk en sluit niet bij één keer de terugknop indrukken.* Een Claude-artifact kan dat niet: het draait in een iframe op claude.ai, zonder eigen manifest of service worker. Daarom komt DigiVoice als **PWA op `https://bruindav.github.io/digivoice/`**, net als Daves andere apps (bv. QR Lezer). Als bijkomend voordeel kan route 2 echte audio opnemen en lokaal transcriberen.
+Nieuwe projectinstructie (alle apps van Dave): *elke app is installeerbaar met een icoon, toont na installatie geen URL-balk en sluit niet bij één keer de terugknop indrukken.* Een Claude-artifact kan dat niet: het draait in een iframe op claude.ai, zonder eigen manifest of service worker. Daarom komt DigiVoice als **PWA op `https://bruindav.github.io/DigiVoice/`**, net als Daves andere apps (bv. QR Lezer). Als bijkomend voordeel kan route 2 echte audio opnemen en lokaal transcriberen.
 
 | Functie | Route 1 (artifact, nu) | Route 2 (PWA) | Verandering |
 |---|---|---|---|
@@ -103,7 +103,7 @@ Nieuwe projectinstructie (alle apps van Dave): *elke app is installeerbaar met e
 | **fix-11** Claude API | Sleutelscherm, test, wis; transport `fetch` + streaming; modelkeuze per taak; foutafhandeling; kostenindicatie per aanroep in de AI-dialoog | Verslag, vragen, vertalen, netjes maken en sprekerschatting werken zoals in route 1; sleutel nooit in export/back-up (test); 401/429 nette melding; zonder sleutel blijft de rest werken |
 | **fix-12** Opruimen | Artifact-specifieke code weg (zoom-trucs fix-3 [A], `sample`/`dictation`/`downloads`, `beforeunload`-varianten), documentatie bijwerken, DigidaveStore-link naar de PWA | Geen verwijzingen meer naar artifact-capabilities; Help/Privacy kloppen met de code; DigidaveStore opent de PWA |
 
-**Artifact-versie:** blijft bestaan (bevroren op fix-7/8, alleen bugfixes) tot route 2 alles kan (na fix-11). Daarna op de artifact-startpagina een melding "Nieuwe versie: bruindav.github.io/digivoice – neem je memo's en log mee via Back-up". DigidaveStore wisselt de link in fix-12.
+**Artifact-versie:** blijft bestaan (bevroren op fix-7/8, alleen bugfixes) tot route 2 alles kan (na fix-11). Daarna op de artifact-startpagina een melding "Nieuwe versie: bruindav.github.io/DigiVoice – neem je memo's en log mee via Back-up". DigidaveStore wisselt de link in fix-12.
 
 **Data-migratie memo's/log:** het artifact en de PWA hebben een ander domein en dus aparte opslag. Werkwijze: in het artifact **Back-up maken** (.json, F16) → in de PWA **Terugzetten** (samenvoegen). Het back-upformaat krijgt een versieveld; de PWA accepteert de fix-4-indeling. Gesprekken worden niet gemigreerd (staan alleen in geheugen); wel kan een gesprek-.json uit Export worden ingelezen [A: importfunctie bestaat nog niet, voorstel fix-9].
 

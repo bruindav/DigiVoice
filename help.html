@@ -1,4 +1,4 @@
-<!doctype html><!-- Versie: fix-9 -->
+<!doctype html><!-- Versie: fix-11 -->
 <html lang="nl"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -24,21 +24,35 @@
       <li>Vraag hardop of iedereen akkoord is en zet het vinkje <strong>Iedereen is akkoord met opname</strong>.</li>
       <li>Tik op <strong>Start opname</strong>. De eerste keer vraagt de browser of DigiVoice de microfoon mag gebruiken.</li>
     </ol>
-    <p>Titel, taal, deelnemers, doel en <strong>Vertrouwelijk gesprek</strong> staan onder <strong>Meer opties</strong>. Je kunt ze ook later invullen. De taal (Nederlands of Engels) bepaalt welke taal de spraakherkenning verwacht.</p>
+    <p>Titel, taal, deelnemers, doel, <strong>Vertrouwelijk gesprek</strong> en de <strong>manier van opnemen</strong> staan onder <strong>Meer opties</strong>. Je kunt titel en deelnemers ook later invullen. De taal (Nederlands, Engels of Automatisch) gebruikt DigiVoice bij het uitschrijven.</p>
     <p>Heb je al een transcript? Tik op <strong>Ik heb al een transcript</strong> en plak de tekst of upload een bestand (.txt, .md, .vtt of .srt, maximaal 2 MB).</p>
   </section>
 
   <section>
     <h2>Tijdens de opname</h2>
-    <p>De tekst verschijnt live. Met <strong>Actie</strong>, <strong>Besluit</strong> en <strong>Belangrijk</strong> zet je een markering op dit moment. Met <strong>Notitie</strong> voeg je iets toe wat niet is uitgesproken.</p>
-    <p>De grote ronde knop is <strong>Pauze</strong>; daarna tik je op <strong>Hervat</strong>. De rood omrande knop <strong>Stop</strong> beëindigt de opname. Per ongeluk gestopt? Tik binnen 10 seconden in de melding op <strong>Verder opnemen</strong>, of later bovenaan het gesprek. De nieuwe tekst komt in hetzelfde transcript.</p>
+    <p>Standaard neemt DigiVoice het geluid op en schrijft het na Stop uit op dit toestel. Tijdens de opname zie je de tijd en een <strong>geluidsmeter</strong>: beweegt die, dan komt er geluid binnen. Met <strong>Actie</strong>, <strong>Besluit</strong> en <strong>Belangrijk</strong> zet je een markering op dit moment. Met <strong>Notitie</strong> voeg je iets toe wat niet is uitgesproken.</p>
+    <p>Wil je de tekst meteen meelezen, kies dan onder <strong>Meer opties</strong> voor <strong>Live meelezen</strong>. Dan gaat het geluid naar de spraakdienst van Google, en op Android hoor je vaak piepjes.</p>
+    <p>De grote ronde knop is <strong>Pauze</strong>; daarna tik je op <strong>Hervat</strong>. De rood omrande knop <strong>Stop</strong> beëindigt de opname. Per ongeluk gestopt? Tik binnen 10 seconden in de melding op <strong>Verder opnemen</strong>, of later bovenaan het gesprek. De nieuwe opname komt in hetzelfde gesprek.</p>
     <p>De timer en de duur tellen alleen de tijd dat er echt wordt opgenomen. Pauzes, onderbrekingen en de tijd tussen Stop en Verder opnemen tellen niet mee.</p>
-    <p>Een webapp kan niet op de achtergrond opnemen. Ga je naar een andere app of gaat het scherm uit, dan zie je <strong>ONDERBROKEN</strong> en blijft je tekst tot dat moment bewaard. Kom je terug, dan probeert DigiVoice één keer zelf te hervatten; lukt dat niet, tik dan op <strong>Hervat opname</strong>. Zo voorkom je onderbrekingen:</p>
+    <p>Een webapp kan niet op de achtergrond opnemen. Ga je naar een andere app of gaat het scherm uit, dan zie je <strong>ONDERBROKEN</strong> en blijft alles tot dat moment bewaard; de audio wordt elke 10 seconden opgeslagen. Kom je terug, dan probeert DigiVoice één keer zelf te hervatten; lukt dat niet, tik dan op <strong>Hervat opname</strong>. Zo voorkom je onderbrekingen:</p>
     <ul>
       <li>Zet <strong>Niet storen</strong> aan.</li>
       <li>Blijf in DigiVoice; het scherm blijft vanzelf aan tijdens de opname.</li>
       <li>Leg de telefoon aan de lader.</li>
     </ul>
+  </section>
+
+  <section>
+    <h2>Uitschrijven na de opname</h2>
+    <p>Na <strong>Stop</strong> wacht DigiVoice 10 seconden (voor als je verder wilt opnemen) en schrijft daarna het gesprek uit <strong>op dit toestel</strong>. Je ziet een voortgangsbalk met de geschatte resterende tijd. Met <strong>Annuleer</strong> stop je; met <strong>Uitschrijven</strong> begin je later opnieuw.</p>
+    <p>De eerste keer is daarvoor een spraakmodel nodig (Whisper, ca. 80 MB). Dat wordt na je toestemming eenmalig gedownload van Hugging Face en daarna bewaard, zodat uitschrijven ook zonder internet werkt. Gebruik daarvoor bij voorkeur wifi. Er gaat geen audio naar Hugging Face.</p>
+    <p>Op een telefoon kan uitschrijven even duren. Houd DigiVoice open; het scherm blijft vanzelf aan. In Instellingen kun je op een laptop het grotere, nauwkeurigere model <strong>Small</strong> kiezen.</p>
+  </section>
+
+  <section>
+    <h2>Opname terugluisteren en bewaren</h2>
+    <p>Bij het transcript staat de opname. Tik op <strong>Afspelen</strong>, of op een tijd met ▶ in het transcript om precies daar te luisteren. Met <strong>Download audio</strong> sla je een audiodeel op.</p>
+    <p>De audio blijft op dit toestel tot het transcript én het verslag gemaakt zijn; daarna wordt hij automatisch verwijderd. Wil je hem houden, kies dan <strong>Audio bewaren</strong>. Met <strong>Audio verwijderen</strong> wis je hem meteen; het transcript blijft staan.</p>
   </section>
 
   <section>
@@ -95,7 +109,7 @@
   <section>
     <h2>Installeren als app</h2>
     <ol>
-      <li>Open <strong>bruindav.github.io/digivoice</strong> in Chrome.</li>
+      <li>Open <strong>bruindav.github.io/DigiVoice</strong> in Chrome.</li>
       <li>Tik op <strong>Installeren</strong> op het startscherm van DigiVoice, of op ⋮ en kies <strong>App installeren</strong>. Op de laptop klik je op het installatie-icoon in de adresbalk.</li>
       <li>DigiVoice opent daarna zonder adresbalk en werkt ook zonder internet.</li>
     </ol>
@@ -106,9 +120,11 @@
   <section>
     <h2>Lukt iets niet?</h2>
     <ul>
-      <li><strong>Er komt geen tekst:</strong> controleer of de browser de microfoon mag gebruiken (slotje in de adresbalk → Microfoon). Live opnemen werkt in Chrome en Edge.</li>
+      <li><strong>De geluidsmeter beweegt niet:</strong> controleer of de browser de microfoon mag gebruiken (slotje in de adresbalk → Microfoon) en of een andere app de microfoon gebruikt.</li>
+      <li><strong>Het spraakmodel downloaden lukt niet:</strong> controleer je internetverbinding en tik bij het gesprek op <strong>Uitschrijven</strong>. Je opname blijft bewaard.</li>
+      <li><strong>Uitschrijven duurt lang:</strong> dat is normaal op een telefoon, zeker bij lange gesprekken. Laat DigiVoice open, of schrijf het later uit op een laptop.</li>
       <li><strong>De opname is gestopt:</strong> tik op <strong>Hervat opname</strong> of <strong>Verder opnemen</strong>. Je tekst tot dat moment is bewaard.</li>
-      <li><strong>Live opnemen werkt niet zonder internet:</strong> de spraakherkenning van Chrome heeft internet nodig. Memo’s, log en je gesprekken lezen werken wel offline.</li>
+      <li><strong>Zonder internet:</strong> opnemen en uitschrijven werken offline zodra het spraakmodel is gedownload. Live meelezen heeft wel internet nodig.</li>
       <li><strong>Downloaden lukt niet:</strong> gebruik <strong>Kopieer als tekst</strong> en plak het zelf in een document.</li>
     </ul>
   </section>

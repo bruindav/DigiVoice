@@ -1,5 +1,5 @@
-# Versie: fix-10
-"""Playwright-tests fix-9: route 2 (PWA) in de repo-root.
+# Versie: fix-11
+"""Playwright-tests fix-9 (bijgewerkt fix-11): route 2 (PWA) in de repo-root; live meelezen via Web Speech.
 Start zelf een lokale server (python3 -m http.server) zodat service worker en manifest werken.
 
 Gebruik:  python3 tests/test_fix9.py   (optioneel CHROME=/pad/naar/chrome)
@@ -69,11 +69,13 @@ try:
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(1200)
         s = st(pg)
-        check("PWA laadt: versie fix-10, IndexedDB, AI pending", "fix-10" in pg.locator("#hdr").inner_text() and s["store"] == "idb" and s["ai"] == "pending", s)
+        check("PWA laadt: versie fix-11, IndexedDB, AI pending", "fix-11" in pg.locator("#hdr").inner_text() and s["store"] == "idb" and s["ai"] == "pending", s)
         check("CSP-meta aanwezig en strikt", "script-src 'self'" in pg.locator('meta[http-equiv="Content-Security-Policy"]').get_attribute("content") and "unsafe-inline" not in pg.content())
         # gesprek opnemen met Web Speech (gemockt)
         pg.locator(".modecard").nth(1).click()
         pg.get_by_role("button", name="Nieuw gesprek").click()
+        pg.locator("details.more summary").click()
+        pg.locator('input[name="s1capture"][value="live"]').check()   # fix-11: live meelezen is nu een keuze
         pg.locator(".sticky-bottom .check input").check()
         pg.get_by_role("button", name="Start opname").click(); pg.wait_for_timeout(300)
         check("Web Speech: opname loopt, continuous+interim, taal nl-NL", "NEEMT OP" in pg.locator("#hdr").inner_text()
@@ -172,10 +174,10 @@ try:
         ok = pg.evaluate("navigator.serviceWorker.ready.then(r => !!r.active)")
         pg.reload(); pg.wait_for_timeout(800)
         check("service worker geregistreerd en actief, pagina gecontroleerd", ok and pg.evaluate("!!navigator.serviceWorker.controller"))
-        check("cache-naam bevat fix-10", "digivoice-fix-10" in pg.evaluate("caches.keys()"))
+        check("cache-naam bevat fix-11", "digivoice-fix-11" in pg.evaluate("caches.keys()"))
         ctx.set_offline(True)
         pg.reload(); pg.wait_for_timeout(1000)
-        check("offline: app opent (fix-10, startscherm)", "fix-10" in pg.locator("#hdr").inner_text() and "Activiteitenlog" in pg.locator("main").inner_text())
+        check("offline: app opent (fix-11, startscherm)", "fix-11" in pg.locator("#hdr").inner_text() and "Activiteitenlog" in pg.locator("main").inner_text())
         pg.goto(BASE + "help.html"); pg.wait_for_timeout(500)
         check("offline: help.html opent", pg.locator("h1").inner_text() == "Help")
         ctx.set_offline(False)
