@@ -93,7 +93,9 @@ window.DVP = (() => {
     const SEG_MS = 5 * 60 * 1000, SLICE = 10000;
     let stream = null, mr = null, seg = null, rot = null, actx = null, analyser = null, buf = null, listening = false, peak = 0;
     async function openStream() {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
+      // fix-11: ruimte-opname. Ruisonderdrukking en echo-onderdrukking uit, anders filtert het toestel
+      // stemmen op afstand (bv. uit de luidspreker van een laptop) weg. Whisper kan zelf goed met ruis om.
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true, channelCount: 1 } });
       const tr = stream.getAudioTracks()[0];
       if (tr) tr.addEventListener('ended', () => { if (listening) fail('track_ended'); });
       try {

@@ -146,3 +146,6 @@ Uitkomst: `test_fix9` 80/80; `test_digivoice` 77/77; `test_fix3` 41/41; `test_fi
 4. **App-wissel of scherm uit tijdens de opname:** de onderbreking en daarna hervatten; geen verlies van audio, op hooguit de laatste 10 s na.
 5. **Afspelen:** ▶ bij een tijd, Download audio, Audio bewaren, Audio verwijderen; de opslagruimte in Instellingen.
 6. **Live meelezen** (Meer opties) werkt nog. De piep is daar bekend en blijft.
+
+## Aanvulling: ruimte-opname
+Test Dave: telefoon naast de laptop bij een Teams-gesprek → de stem uit de laptopluidspreker kwam niet in de tekst. Oorzaak: ruis- en echo-onderdrukking van het toestel filteren stemmen op afstand weg. Opname nu met `echoCancellation: false`, `noiseSuppression: false`, `autoGainControl: true`. De app speelt tijdens de opname zelf geen geluid af, dus echo-onderdrukking is niet nodig; Whisper kan zelf goed met ruis om. Live meelezen (Web Speech) kan deze instelling niet gebruiken en blijft dus zwak voor stemmen op afstand.
