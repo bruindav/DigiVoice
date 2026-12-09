@@ -1,4 +1,4 @@
-# Versie: fix-6
+# Versie: fix-7
 """Playwright-tests fix-6: opbouw van Help/Privacy/Disclaimer volgens docs/standaard-help-privacy-disclaimer.md
 en contrast van de koppen in alle kleurpaletten.
 

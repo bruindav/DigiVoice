@@ -1,4 +1,4 @@
-# Versie: fix-6
+# Versie: fix-7
 """Playwright-tests voor de infopagina's (fix-5 routes, fix-6 opbouw volgens docs/standaard-help-privacy-disclaimer.md).
 
 Gebruik:  python3 tests/test_fix5.py   (optioneel CHROME=/pad/naar/chrome)
@@ -33,7 +33,7 @@ with sync_playwright() as p:
             pg.on("pageerror", lambda e: errs.append(str(e)))
             pg.goto(URL + "#" + name); pg.wait_for_timeout(500)
             check(f"{w}: #{name} opent het juiste scherm", scr(pg) == name and h1(pg) == title, (scr(pg), h1(pg)))
-            check(f"{w}: #{name} versie fix-6 zichtbaar", "fix-6" in pg.locator("main").inner_text() + pg.locator("#hdr").inner_text())
+            check(f"{w}: #{name} versie fix-7 zichtbaar", "fix-7" in pg.locator("main").inner_text() + pg.locator("#hdr").inner_text())
             check(f"{w}: #{name} geen horizontale scroll", pg.evaluate("document.documentElement.scrollWidth <= innerWidth + 1"))
             pg.screenshot(path=str(OUT / f"fix5-{name}-{w}.png"), full_page=(w == 412 and name != "help"))
             pg.close()
