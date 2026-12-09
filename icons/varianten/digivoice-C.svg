@@ -1,0 +1,26 @@
+<!-- Versie: fix-9 -->
+<!-- DigiVoice icoon variant C: microfoon voor een verslag met regels, warm en licht (palet Zand). Maskable: inhoud binnen cirkel r=205. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#F7F1E8"/>
+  <!-- document -->
+  <rect x="124" y="100" width="196" height="276" rx="28" fill="#A54A22"/>
+  <g fill="none" stroke="#F7F1E8" stroke-width="24" stroke-linecap="round">
+    <path d="M164 156 h116"/>
+    <path d="M164 206 h96"/>
+    <path d="M164 256 h70"/>
+    <path d="M164 306 h60"/>
+  </g>
+  <!-- witte rand (halo) rond de microfoon zodat hij loskomt van het document -->
+  <g fill="none" stroke="#F7F1E8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="292" y="196" width="80" height="132" rx="40" fill="#F7F1E8" stroke-width="24"/>
+    <path d="M262 282 a70 70 0 0 0 140 0" stroke-width="46"/>
+    <path d="M332 352 v40" stroke-width="46"/>
+  </g>
+  <!-- microfoon -->
+  <rect x="292" y="196" width="80" height="132" rx="40" fill="#2B2420"/>
+  <g fill="none" stroke="#2B2420" stroke-width="24" stroke-linecap="round">
+    <path d="M262 282 a70 70 0 0 0 140 0"/>
+    <path d="M332 352 v42"/>
+    <path d="M290 400 h84"/>
+  </g>
+</svg>

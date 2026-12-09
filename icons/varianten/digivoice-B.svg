@@ -1,0 +1,17 @@
+<!-- Versie: fix-9 -->
+<!-- DigiVoice icoon variant B: spraakballon met geluidsgolf die overgaat in tekstregels, turquoise op diep zee-blauw. Maskable: inhoud binnen cirkel r=205. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" fill="#0F2A3D"/>
+  <!-- spraakballon -->
+  <rect x="106" y="112" width="300" height="240" rx="60" fill="#4FC3D9"/>
+  <path d="M168 340 L150 414 L244 340 Z" fill="#4FC3D9" stroke="#4FC3D9" stroke-width="12" stroke-linejoin="round"/>
+  <!-- geluidsgolf -> tekstregels -->
+  <g fill="none" stroke="#0F2A3D" stroke-width="26" stroke-linecap="round">
+    <path d="M156 212 v56"/>
+    <path d="M196 182 v116"/>
+    <path d="M236 202 v76"/>
+    <path d="M276 192 h82"/>
+    <path d="M276 240 h82"/>
+    <path d="M276 288 h52"/>
+  </g>
+</svg>

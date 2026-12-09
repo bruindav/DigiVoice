@@ -1,4 +1,4 @@
-# Versie: fix-8
+# Versie: fix-9
 """Headless Playwright-test voor DigiVoice (route 1, index.html).
 
 Mockt window.claude.use (dictation / sample / downloads) en test:
@@ -13,7 +13,7 @@ import base64, io, os, pathlib, sys, zipfile
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / "index.html").as_uri()
+URL = (ROOT / "artifact" / "index.html").as_uri()   # fix-9: route 1 staat bevroren in artifact/
 OUT = ROOT / "tests" / "out"
 OUT.mkdir(exist_ok=True)
 

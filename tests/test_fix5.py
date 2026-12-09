@@ -1,4 +1,4 @@
-# Versie: fix-8
+# Versie: fix-9
 """Playwright-tests voor de infopagina's (fix-5 routes, fix-6 opbouw volgens docs/standaard-help-privacy-disclaimer.md).
 
 Gebruik:  python3 tests/test_fix5.py   (optioneel CHROME=/pad/naar/chrome)
@@ -7,7 +7,7 @@ import os, pathlib, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-URL = (ROOT / "index.html").as_uri()
+URL = (ROOT / "artifact" / "index.html").as_uri()   # fix-9: route 1 staat bevroren in artifact/
 OUT = ROOT / "tests" / "out"; OUT.mkdir(exist_ok=True)
 results = []
 def check(name, cond, info=""):

@@ -1,0 +1,23 @@
+<!-- Versie: fix-9 -->
+<!-- DigiVoice icoon variant A: microfoon waarvan de kop uit tekstregels bestaat, op donkerblauw. Maskable: inhoud binnen cirkel r=205. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <clipPath id="kop">
+      <rect x="191" y="92" width="130" height="200" rx="65"/>
+    </clipPath>
+  </defs>
+  <rect width="512" height="512" fill="#0B1A2B"/>
+  <!-- microfoonkop als tekstregels -->
+  <g clip-path="url(#kop)" fill="#7DB3F0">
+    <rect x="180" y="92" width="152" height="38"/>
+    <rect x="180" y="146" width="152" height="38"/>
+    <rect x="180" y="200" width="152" height="38"/>
+    <rect x="180" y="254" width="152" height="38"/>
+  </g>
+  <!-- beugel, steel en voet -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="26" stroke-linecap="round">
+    <path d="M151 222 v20 a105 105 0 0 0 210 0 v-20"/>
+    <path d="M256 347 v58"/>
+    <path d="M200 410 h112"/>
+  </g>
+</svg>

@@ -1,0 +1,80 @@
+<!doctype html><!-- Versie: fix-9 -->
+<html lang="nl"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#121417">
+<title>Privacy · DigiVoice</title>
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="info.css">
+</head><body>
+<main class="wrap">
+  <a class="back" href="./">← Terug naar DigiVoice</a>
+  <header>
+    <h1>Privacy</h1>
+    <p class="lead">DigiVoice verzamelt geen gegevens over jou op een server. Hieronder staat precies wat er gebeurt.</p>
+  </header>
+
+  <p class="box"><strong>Kort gezegd:</strong> je gesprekken, memo’s en log blijven op je eigen toestel. Geen account, geen reclame, geen tracking en geen cookies. In deze versie gaat er niets naar AI.</p>
+
+  <section>
+    <h2>Waar je gegevens staan</h2>
+    <ul>
+      <li><strong>Gesprekken</strong> (transcript, notities, sprekers): op dit toestel, in de opslag van de browser. Ze worden na 30 dagen automatisch verwijderd.</li>
+      <li><strong>Memo’s en de activiteitenlog</strong>: op dit toestel, in de opslag van de browser, tot je ze wist.</li>
+      <li><strong>Voorkeuren</strong> (kleurpalet en tekstgrootte): ook in de browser op dit toestel.</li>
+      <li><strong>Geluid</strong>: DigiVoice bewaart geen audio.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Microfoon en spraakherkenning</h2>
+    <p>DigiVoice vraagt de microfoon alleen als jij een opname, memo of log-update start. Voor de live tekst gebruikt DigiVoice de spraakherkenning van je browser. In Chrome gaat het geluid daarvoor naar de spraakdienst van Google. Is een gesprek vertrouwelijk, plak dan liever een transcript in plaats van live op te nemen.</p>
+  </section>
+
+  <section>
+    <h2>Opslag op je toestel</h2>
+    <p>Gesprekken, memo’s en de log staan in IndexedDB, voorkeuren in localStorage, en de bestanden van de app zelf in de cache van de browser, zodat de app ook zonder internet opent. Niets daarvan gaat naar een server. DigiVoice vraagt de browser om de opslag blijvend te maken; in Instellingen zie je of dat gelukt is.</p>
+    <p>Wis je de browsergegevens of verwijder je de app, dan is alles weg. Maak daarom af en toe een back-up of exporteer je gesprekken.</p>
+  </section>
+
+  <section>
+    <h2>AI</h2>
+    <p>In deze versie gaat er niets naar Claude of een andere AI. AI-functies komen in een volgende versie, en dan alleen met je eigen sleutel en alleen als je zelf op een AI-knop tikt. Je activiteitenlog gaat nooit naar AI.</p>
+  </section>
+
+  <section>
+    <h2>Toestemming van anderen (AVG)</h2>
+    <p>Neem alleen op als iedereen akkoord is. Vraag het hardop en zet het vinkje; het tijdstip wordt bij het gesprek bewaard. Volgens de AVG ben jij verantwoordelijk voor die toestemming en voor wat je met de opname doet. Controleer ook of je opdrachtgever opnames toestaat.</p>
+  </section>
+
+  <section>
+    <h2>Diensten van anderen</h2>
+    <p>Bij het gebruik van DigiVoice maakt je browser verbinding met een paar diensten van anderen. Die zien daarbij, zoals bij elke website, je IP-adres en browsertype:</p>
+    <ul>
+      <li><strong>GitHub Pages</strong> (GitHub, Inc.) host de app.</li>
+      <li><strong>Google</strong> verwerkt in Chrome de spraakherkenning als je live opneemt.</li>
+    </ul>
+    <p>DigiVoice gebruikt geen analytics, geen trackers, geen advertenties, geen cookies en geen externe lettertypen of scripts. Hoe deze diensten met gegevens omgaan, staat in hun eigen privacyverklaringen.</p>
+  </section>
+
+  <section>
+    <h2>Wissen en exporteren</h2>
+    <p>Je kunt een gesprek wissen, alle gesprekken wissen, de log wissen en alle memo’s wissen. Dat kan niet ongedaan worden gemaakt. Exporteer je iets (tekst, .json, back-up of klembord), dan ben jij verantwoordelijk voor dat bestand.</p>
+  </section>
+
+  <section>
+    <h2>Vragen</h2>
+    <p>DigiVoice is een privéproject van digidave. Vragen of opmerkingen kun je achterlaten op het <a href="https://bruindav.github.io/DigidaveStore/" target="_blank" rel="noopener noreferrer">overzicht van alle digidave-apps</a>.</p>
+    <p class="meta">Laatst bijgewerkt: 9 december 2026</p>
+  </section>
+
+  <footer>
+    <nav class="links" aria-label="Informatie">
+      <a href="help.html">Help</a>
+      <a href="privacy.html" aria-current="page">Privacy</a>
+      <a href="disclaimer.html">Disclaimer</a>
+    </nav>
+    <a class="dd" href="https://bruindav.github.io/DigidaveStore/" target="_blank" rel="noopener noreferrer"><img src="icons/logo-mark.png" alt="" width="28" height="28"><span>Meer apps van <b>digidave</b></span></a>
+  </footer>
+</main>
+</body></html>
