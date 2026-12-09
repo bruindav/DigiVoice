@@ -457,6 +457,12 @@ Route 2 wordt ingepland (besluit 30); uitwerking en fasering in **`docs/route2-p
 | 28 | Weergave (fix-3, 2026-12-02) | Mobiele schaal, tekstgrootte en kleurpaletten akkoord en gemerged; voorkeuren in localStorage |
 | 29 | Opnameduur (2026-12-09) | De duur (timer en verslagkop) telt alleen echt opgenomen tijd; pauzes, onderbrekingen en gestopte periodes (naden, fix-7) tellen niet mee. Gaten blijven zichtbaar in het transcript en als "Opname onderbroken: N keer, totaal X min" |
 | 30 | Route 2 (2026-12-09) | Overstap naar PWA op GitHub Pages wordt ingepland, vanwege de projectinstructie installeerbaar + geen URL-balk + terugknopbescherming; plan in `docs/route2-plan.md` |
+| 31 | Icoon (2026-12-09) | UI-agent maakt 3 varianten; Dave kiest |
+| 32 | Transcriptie route 2 | Per gesprek kiesbaar; standaard volgt Vertrouwelijk: niet vertrouwelijk = live Web Speech, vertrouwelijk = opnemen + lokaal Whisper |
+| 33 | Audio bewaren | Audio blijft op het toestel tot transcriptie én verslag gemaakt zijn, daarna automatisch verwijderd; optie om audio expliciet te bewaren. Transcript wordt bewaard |
+| 34 | Gesprekken bewaren (route 2) | Op het toestel (IndexedDB), 30 dagen, met wisknop; vervangt besluit 3 voor route 2 |
+| 35 | Whisper-model | base op telefoon, small optioneel op laptop |
+| 36 | Claude API | Direct vanuit de browser met eigen sleutel, strikte CSP en bestedingslimiet; proxy pas bij gebruik door anderen |
 
 ## 10. Open vragen voor Dave
 
