@@ -1,11 +1,11 @@
-<!DOCTYPE html><!-- Versie: fix-7 -->
+<!DOCTYPE html><!-- Versie: fix-8 -->
 <html lang="nl">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>DigiVoice</title>
 <style>
-/* Versie: fix-7 – geen externe fonts, systeemfont (schermen.md §5) */
+/* Versie: fix-8 – geen externe fonts, systeemfont (schermen.md §5) */
 :root{color-scheme:light dark;
   --bg:light-dark(#FFFFFF,#121417);--surface:light-dark(#F3F5F7,#1E2227);--surface2:light-dark(#E8ECF0,#272C33);
   --text:light-dark(#1B1F24,#E6E8EB);--muted:light-dark(#5A6470,#A4ADB8);--border:light-dark(#C9D0D8,#3A414A);
@@ -255,10 +255,10 @@ table.slots tr.gap td{color:var(--muted)}
 <div id="toasts" aria-live="polite"></div>
 <dialog id="dlg" aria-modal="true"></dialog>
 <script>
-// Versie: fix-7
+// Versie: fix-8
 {
 'use strict';
-const VERSION = 'fix-7';
+const VERSION = 'fix-8';
 
 /* =====================================================================
    1. Hulpfuncties (DOM altijd via textContent – nooit innerHTML met data)
@@ -353,7 +353,7 @@ function newConv(o = {}) {
   const now = Date.now();
   return Object.assign({
     id: uid('c'), title: '', type: 'vergadering', lang: 'auto', detectedLang: null, confidential: false,
-    participants: [], speakers: {}, goal: '', startedAt: now, consentAt: now, durationMs: 0,
+    participants: [], speakers: {}, goal: '', startedAt: now, consentAt: now, durationMs: 0, activeMs: 0, activeSince: null,
     status: 'ready', items: [], report: null, chat: [], aiApproved: false, exportedAt: null, demo: false,
     view: 'names', simulated: false, langPromptDone: false, source: 'live',
   }, o);
@@ -724,10 +724,10 @@ function buildDemo(def) {
   const c = newConv({ title: def.title, type: def.type, lang: def.lang, goal: def.goal, demo: true, startedAt: d.getTime(), consentAt: d.getTime(), status: 'stopped', source: 'demo' });
   c.participants = def.participants.map(([name, role]) => ({ id: uid('p'), name, role }));
   for (const [n, pi] of Object.entries(def.links)) c.speakers[n] = { pid: c.participants[pi].id };
-  let maxT = 0;
+  let maxT = 0, shift = 0;   // fix-8: tijdstempels = opnametijd, dus zonder de onderbreking
   for (const l of def.lines) {
-    if (l[0] === 'gap') { c.items.push({ kind: 'gap', id: uid('g'), t: l[1] * 1000, from: c.startedAt + l[1] * 1000, to: c.startedAt + l[2] * 1000 }); continue; }
-    const t = l[0] * 1000; maxT = Math.max(maxT, t);
+    if (l[0] === 'gap') { c.items.push({ kind: 'gap', id: uid('g'), t: l[1] * 1000 - shift, from: c.startedAt + l[1] * 1000, to: c.startedAt + l[2] * 1000 }); shift += (l[2] - l[1]) * 1000; continue; }
+    const t = l[0] * 1000 - shift; maxT = Math.max(maxT, t);
     if (typeof l[1] === 'string') { c.items.push({ kind: 'mark', id: uid('m'), t, label: l[1] }); continue; }
     const f = { kind: 'frag', id: uid('f'), t, text: l[2], speaker: l[1], est: !def.confirmed.includes(l[1]), edited: false, incomplete: l[4] === 'incomplete', notes: [] };
     if (l[3]) f.notes.push({ id: uid('n'), text: l[3] });
@@ -794,7 +794,10 @@ function makeSimulator(type) {
    ===================================================================== */
 const rec = { conv: null, engine: null, partial: '', partialT: null, expectedStop: false, lastReason: '', autoTried: false, noTextTimer: null, tick: null, lock: 0, gotText: false, pulse: false };
 const now = () => Date.now();
-function relT(c) { return now() - c.startedAt + (c.tShift || 0); }   // tShift: na geplakt transcript sluiten nieuwe tijden aan (fix-7)
+// fix-8 (besluit Dave): tijd = alleen echt opgenomen tijd. Pauzes, onderbrekingen en gestopte periodes tellen niet mee.
+// activeMs = opgetelde opnametijd; activeSince = kloktijd waarop de huidige opnamestuk begon (null als er niet wordt opgenomen).
+function relT(c) { return (c.activeMs || 0) + (c.activeSince ? now() - c.activeSince : 0); }
+function freezeTime(c) { if (c.activeSince) { c.activeMs = (c.activeMs || 0) + (now() - c.activeSince); c.activeSince = null; } }
 function engineFor(c) {
   if (c.simulated) { if (!rec.engine || !rec.engine.simulated) rec.engine = makeSimulator(c.type); return rec.engine; }
   return state.caps.dictation;
@@ -821,6 +824,7 @@ function markListening(c) {
     open.to = now();
     if (open.kind === 'gap') { toast(`Opname hervat · ${minutes(open.to - open.from)} min niet opgenomen`); vibrate([120]); }
   }
+  if (!c.activeSince) c.activeSince = now();
   if (c.status !== 'recording') { c.status = 'recording'; announce('Opname loopt'); }
   rec.autoTried = false; rec.lastReason = '';
   if (wasIntr || !rec.gotText) armNoText(c);
@@ -878,7 +882,7 @@ function onEngineState({ state: st, reason }) {
 }
 function interrupt(c, reason) {
   if (c.status !== 'recording' && c.status !== 'starting') return;
-  commitPartial(c, true);
+  commitPartial(c, true); freezeTime(c);
   c.items.push({ kind: 'gap', id: uid('g'), t: relT(c), from: now(), to: null });
   c.status = 'interrupted'; rec.lastReason = reason; rec.pulse = true; hideNoText();
   announce('Opname onderbroken. Tik op Hervat opname.', true);
@@ -889,6 +893,7 @@ function interrupt(c, reason) {
 function pauseRec() {
   const c = rec.conv; if (!c || c.status !== 'recording' || !guardDouble()) return;
   rec.expectedStop = true;
+  freezeTime(c);
   c.items.push({ kind: 'pause', id: uid('pz'), t: relT(c), from: now(), to: null });
   c.status = 'paused'; announce('Opname gepauzeerd');
   const d = engineFor(c);
@@ -908,7 +913,7 @@ function stopRec() {
   const wasActive = c.status === 'recording' || c.status === 'starting';
   const t = now();
   for (const i of c.items) if ((i.kind === 'gap' || i.kind === 'pause' || i.kind === 'seam') && !i.to) i.to = t;
-  c.status = 'stopped'; c.durationMs = t - c.startedAt + (c.tShift || 0); c.stoppedAt = t;
+  freezeTime(c); c.status = 'stopped'; c.durationMs = relT(c); c.stoppedAt = t;
   hideNoText(); stopTick(); wakeOff(); announce('Opname gestopt');
   state.tab = 'transcript';
   go('s3', { convId: c.id });
@@ -935,7 +940,7 @@ function continueRec(c) {
   if (ui.spkBusy && ui.spkBusy.conv === c) try { ui.spkBusy.ctrl.abort(); } catch (e) { }
   const t = now();
   const maxT = Math.max(0, ...c.items.map(i => i.t || 0));
-  if (relT(c) < maxT + 1000) c.tShift = (c.tShift || 0) + (maxT + 1000 - relT(c));   // bv. na geplakt transcript
+  if (relT(c) < maxT + 1000) c.activeMs = maxT + 1000;   // bv. na geplakt transcript of demo: nieuwe tijden sluiten aan
   c.items.push({ kind: 'seam', id: uid('s'), t: relT(c), from: c.stoppedAt || (c.startedAt + (c.durationMs || 0)), to: null });
   if (c.report) c.report.stale = true;            // verslag/vertaling verouderd, niet weggooien
   c.exportedAt = null; c._contHint = true; c._continuing = true;
@@ -1141,7 +1146,7 @@ function viewS0() {
       h('span', { class: 't', text: titleOf(c) }),
       h('span', { class: 'tag', text: TYPES[c.type].nl }),
       h('span', { class: 'tag', text: (c.lang === 'en' || c.detectedLang === 'en') ? 'EN' : 'NL' }),
-      h('span', { class: 'tag', text: `${minutes(c.durationMs || now() - c.startedAt)} min` }),
+      h('span', { class: 'tag', text: `${minutes(c.status === 'stopped' ? c.durationMs : relT(c))} min` }),
       c.demo ? h('span', { class: 'tag', text: 'demo' }) : null,
       rec.conv === c && c.status !== 'stopped' ? h('span', { class: 'tag warn', text: 'opname loopt' }) : null,
       unexported(c) ? h('span', { class: 'tag warn', text: '! Niet geëxporteerd' }) : c.exportedAt ? h('span', { class: 'tag ok', text: 'Geëxporteerd' }) : null),
@@ -2123,7 +2128,7 @@ function importTranscript(target, text, ext) {
       delete it._name; c.items.push(it);
     }
     if (c.status !== 'stopped') { c.status = 'stopped'; }
-    c.durationMs = Math.max(c.durationMs, ...c.items.map(i => i.t || 0)) + 5000;
+    c.durationMs = Math.max(c.durationMs, ...c.items.map(i => i.t || 0)) + 5000; freezeTime(c); c.activeMs = Math.max(c.activeMs || 0, c.durationMs);
     if (c.lang === 'auto') c.detectedLang = detectLang(frags(c).map(f => f.text).join(' '));
     state.tab = 'transcript'; go('s3', { convId: c.id });
     toast(`${items.length} regels ingelezen${names.length ? `, ${names.length} spreker(s) herkend` : ''}.`);
@@ -2642,6 +2647,7 @@ const HELP = {
       'De tekst verschijnt live. Met **Actie**, **Besluit** en **Belangrijk** zet je een markering op dit moment. Met **Notitie** voeg je iets toe wat niet is uitgesproken.',
       'De grote ronde knop is **Pauze**: die zet de opname even stil, daarna tik je op **Hervat**. De rood omrande knop **Stop** staat er apart naast en beëindigt de opname; je gaat dan naar het transcript.',
       'Per ongeluk op Stop getikt, of wil je later verder? Tik op **Verder opnemen**: in de melding die 10 seconden na Stop te zien is, bij het gesprek op het startscherm of bovenaan het gesprek. De nieuwe tekst komt in hetzelfde transcript, met een regel “[opname gestopt … – verder opgenomen …]”. Toestemming hoef je niet opnieuw aan te vinken; zijn er nieuwe deelnemers, vraag dan ook hun toestemming. Een verslag dat je al had, krijgt de melding “Verouderd” met de knop **Maak opnieuw**.',
+      'De timer en de duur tellen alleen de tijd dat er echt wordt opgenomen. Pauzes, onderbrekingen en de tijd tussen **Stop** en **Verder opnemen** tellen niet mee; de tijden in het transcript en het verslag lopen daarmee gelijk.',
       'Een webpagina kan niet op de achtergrond opnemen. Ga je naar een andere app, gaat het scherm uit of belt er iemand, dan stopt de opname. Je ziet dan **ONDERBROKEN**, je tekst tot dat moment blijft bewaard en in het transcript komt een regel “[onderbreking … – niet opgenomen]”. Kom je terug, dan probeert DigiVoice één keer zelf te hervatten (bij een vertrouwelijk gesprek niet). Lukt dat niet, tik dan op **Hervat opname**.',
       'Zo voorkom je onderbrekingen:',
       ['Zet **Niet storen** aan.', 'Blijf in DigiVoice.', 'Laat het scherm aan en vergrendel niet.', 'Leg de telefoon aan de lader.']]],

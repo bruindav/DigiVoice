@@ -1,9 +1,9 @@
-<!-- Versie: fix-4 -->
+<!-- Versie: fix-8 -->
 # DigiVoice – Functioneel ontwerp
 
 | Versie | Status | Product owner | Datum |
 |---|---|---|---|
-| fix-4 | Concept, besluiten t/m 28 verwerkt | Dave | 2026-12-02 |
+| fix-8 | Concept, besluiten t/m 30 verwerkt | Dave | 2026-12-09 |
 
 ---
 
@@ -272,7 +272,7 @@ Memo's en log staan alleen op dit toestel en kunnen verloren gaan (wissen browse
 
 ## 4. Verslagsjablonen
 
-Alle verslagen beginnen met een **kop**: titel, type, datum/tijd, duur, taal, deelnemers (naam of rol), toestemmingsregel, en de regel "Gegenereerd met AI op basis van transcript – controleer vóór verspreiding" (bij een vertaling ook: "Vertaald uit het Engels door AI").
+Alle verslagen beginnen met een **kop**: titel, type, datum/tijd, duur (alleen echt opgenomen tijd, besluit 29), taal, deelnemers (naam of rol), toestemmingsregel, en de regel "Gegenereerd met AI op basis van transcript – controleer vóór verspreiding" (bij een vertaling ook: "Vertaald uit het Engels door AI").
 
 | Type | Vaste secties |
 |---|---|
@@ -365,20 +365,25 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 
 ## 6. Route 1 vs route 2 en migratiepad
 
-| Aspect | Route 1 – Claude-artifact | Route 2 – PWA op GitHub Pages |
+Route 2 wordt ingepland (besluit 30); uitwerking en fasering in **`docs/route2-plan.md`**.
+
+| Aspect | Route 1 – Claude-artifact | Route 2 – PWA op GitHub Pages (`bruindav.github.io/digivoice`) |
 |---|---|---|
-| Vorm | Eén `index.html`, broncode in `bruindav/DigiVoice` | Installeerbare PWA, offline app-shell |
-| Spraak → tekst | `dictation`: live; alleen Chromium-tab en Claude desktop-app; niet in Claude mobiele app → op telefoon in Chrome openen | Whisper lokaal (transformers.js); niet live, trager op telefoon |
-| Taal | Afhankelijk van A9 | Whisper ondersteunt NL en EN |
-| Sprekers | Schatting door Claude op tekst + handmatige correctie | Diarisatie op audio, lokaal (A8); API alleen als bewuste keuze |
-| Audiobestand | Nee | Ja (MediaRecorder), optioneel lokaal |
+| Vorm | Eén `index.html`, broncode in `bruindav/digivoice` | Installeerbare PWA: manifest, service worker, losse bestanden, `help.html`/`privacy.html`/`disclaimer.html` + `info.css` |
+| Installeren / URL-balk | Niet mogelijk | Icoon op startscherm/bureaublad, `display: standalone` (eis Dave, alle apps) |
+| Terugknop | Bepaald door claude.ai | "Druk nogmaals op terug om te sluiten" (2 s); tijdens opname nooit sluiten zonder bevestiging |
+| Spraak → tekst | `dictation`: live; alleen Chromium-tab en Claude desktop-app | Per gesprek: live Web Speech (Chrome, audio naar Google) **of** opnemen + lokaal Whisper (privé, achteraf); standaard volgt "Vertrouwelijk" |
+| Taal | Afhankelijk van A9 | Web Speech en Whisper ondersteunen NL en EN |
+| Sprekers | Schatting door Claude op tekst + handmatige correctie | Idem; diarisatie op audio later (A8) |
+| Audiobestand | Nee | Ja (MediaRecorder, in blokken naar IndexedDB); standaard gewist na transcriptie |
 | Upload | Tekst-/transcriptbestand | Tekst én audio |
-| AI | `sample`, via abonnement | Claude API met eigen key (~5–10 ct per uur gesprek) |
-| Opslag gesprekken | Geheugen van de tab | IndexedDB op toestel |
-| Opslag memo's/log | IndexedDB (A13) | IndexedDB |
+| AI | `sample`, via abonnement | Claude API met Daves eigen sleutel, direct vanuit browser, strikte CSP (~€0,10–0,25 per uur gesprek, aanname) |
+| Opslag gesprekken | Geheugen van de tab | Geheugen; bewaren op toestel is open vraag (route2-plan vraag 5) |
+| Opslag memo's/log | IndexedDB (A13) | IndexedDB; overzetten via back-up .json (ander domein) |
 | Herinnering log | Alleen in app, als tab zichtbaar | Alleen in app; pushmeldingen later mogelijk (buiten scope) |
 | Export | `downloads` + klembord | Browserdownload + klembord |
-| Audio-privacy | A1 | Audio verlaat toestel niet |
+| Offline | Nee | App-shell, memo's, log en lokale transcriptie; AI niet |
+| Audio-privacy | A1 | Live-modus: A1; privé-modus: audio verlaat toestel niet |
 | Achtergrondopname | Nee: `dictation` stopt als pagina verborgen raakt; F13 beperkt en markeert | Niet gegarandeerd: OS pauzeert vaak; F13 idem |
 
 **Route 3 (optie, buiten scope):** een native app (Android/iOS) is de enige manier om betrouwbaar op de achtergrond op te nemen. Alleen overwegen als onderbrekingen in de praktijk een groot probleem blijken.
@@ -386,7 +391,7 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 **Migratiepad:**
 1. Adapterlaag vanaf het begin: `Spraak` (dictation / Whisper / plakken), `Sprekers` (AI-schatting / diarisatie), `AI` (sample / API), `Opslag` (geheugen / IndexedDB), `Export` (downloads / browser). UI, sjablonen, prompts, pseudonimiseren, vertalen en wissen zijn gedeeld.
 2. Gegevensmodel (gesprek, taal, sprekers, fragmenten met tijd + spreker + schatting-vlag, notities, verslag + vertaling) vanaf fix-1 vastleggen en exporteerbaar als JSON.
-3. Route 2 als tweede build van dezelfde code, met feature-detectie.
+3. Route 2 als eigen PWA-build met dezelfde adapters, gefaseerd in fix-9 (PWA-schil), fix-10 (opname + Whisper), fix-11 (Claude API) en fix-12 (opruimen); zie `docs/route2-plan.md`. De artifact-versie blijft bestaan tot route 2 alles kan.
 
 ## 7. Niet-functionele eisen
 
@@ -450,6 +455,8 @@ Engelse sectiekoppen zijn vaste vertalingen (bv. Besluiten = Decisions, Actiepun
 | 26 | Exportvorm Fitbeat (2026-12-02) | Nog onbekend → beide: lijst en tabel per half uur, plus .txt/.csv |
 | 27 | Log en AI (2026-12-02) | Log gaat nooit naar AI |
 | 28 | Weergave (fix-3, 2026-12-02) | Mobiele schaal, tekstgrootte en kleurpaletten akkoord en gemerged; voorkeuren in localStorage |
+| 29 | Opnameduur (2026-12-09) | De duur (timer en verslagkop) telt alleen echt opgenomen tijd; pauzes, onderbrekingen en gestopte periodes (naden, fix-7) tellen niet mee. Gaten blijven zichtbaar in het transcript en als "Opname onderbroken: N keer, totaal X min" |
+| 30 | Route 2 (2026-12-09) | Overstap naar PWA op GitHub Pages wordt ingepland, vanwege de projectinstructie installeerbaar + geen URL-balk + terugknopbescherming; plan in `docs/route2-plan.md` |
 
 ## 10. Open vragen voor Dave
 
@@ -465,3 +472,4 @@ Geen open vragen op dit moment.
 | fix-1 | 2026-12-01 | Besluit 18 "Snel starten": F1 herschreven (minimale startflow, titel/deelnemers optioneel en achteraf, automatische titel, één akkoord-vinkje), US13.1 checklist niet-blokkerend, US11.1 deelnemersaantal optioneel |
 | fix-1 | 2026-12-01 | Besluiten 19–22 (akkoord-vinkje zonder AI-vermelding, wiki-markup geschrapt, versienummer mobiel, privacytekst) |
 | fix-4 | 2026-12-02 | F14 Memo, F15 Activiteitenlog, F16 Back-up/terugzetten; besluiten 23–28; dataflow/opslag aangepast, D12–D13, A3 aangepast, A13–A14, routetabel, buiten scope |
+| fix-8 | 2026-12-09 | Besluiten 29 (opnameduur alleen opgenomen tijd) en 30 (route 2 ingepland); §6 routetabel herzien (installeren, terugknop, transcriptiekeuze, API, offline), verwijzing naar `docs/route2-plan.md` |

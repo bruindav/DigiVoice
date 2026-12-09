@@ -1,4 +1,4 @@
-# Versie: fix-7
+# Versie: fix-8
 """Playwright-tests fix-7: verder opnemen in hetzelfde gesprek na Stop.
 
 Gebruik:  python3 tests/test_fix7.py   (optioneel CHROME=/pad/naar/chrome)
@@ -51,7 +51,7 @@ with sync_playwright() as p:
     pg.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.add_init_script(MOCK); pg.goto(URL); pg.wait_for_timeout(500)
-    check("versie fix-7", "fix-7" in pg.locator("#hdr").inner_text())
+    check("versie fix-7", "fix-8" in pg.locator("#hdr").inner_text())
     pg.locator(".modecard").nth(1).click()
     pg.get_by_role("button", name="Nieuw gesprek").click()
     pg.locator(".sticky-bottom .check input").check()
