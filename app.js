@@ -1,8 +1,8 @@
 'use strict';
-// Versie: fix-11 – route 2 (PWA). Afgeleid van artifact/index.html (fix-8); adapters in platform.js; opnemen + lokaal uitschrijven (fix-11)
+// Versie: fix-12 – route 2 (PWA). Afgeleid van artifact/index.html (fix-8); adapters in platform.js; opnemen + lokaal uitschrijven (fix-11), ook tijdens de opname en sneller (fix-12)
 {
 'use strict';
-const VERSION = 'fix-11';
+const VERSION = 'fix-12';
 const AI_PENDING = true;   // fix-9: AI (Claude API) volgt in fix-11
 
 /* =====================================================================
@@ -503,6 +503,7 @@ async function initCaps() {   // route 2: platform-adapters (platform.js)
   if (r) {
     r.onState(e => onEngineState(e || {}));
     r.onSegment(onSeg); r.onSegmentEnd(onSegEnd);
+    if (r.onPcm) { r.onPcm(onPcm); r.onPcmEnd(onPcmEnd); }   // fix-12: uitschrijven tijdens de opname
     r.onError(e => { console.warn('opname', e); toast('Audio opslaan lukt niet op dit toestel. De opname loopt door, maar exporteer op tijd.'); });
   }
   if (d) {
@@ -561,6 +562,7 @@ function startEngine(c, fromClick) {
   const d = engineFor(c);
   if (!d) return false;
   if (d.setLang) d.setLang(c.lang === 'en' ? 'en-US' : 'nl-NL');   // Web Speech: taal volgt de taalkeuze
+  if (d.setTap) d.setTap(liveTrOn());   // fix-12: PCM voor uitschrijven tijdens de opname
   rec.conv = c; rec.expectedStop = false;
   if (c.status === 'ready') c.status = 'starting';
   let p;
@@ -677,7 +679,8 @@ function stopRec() {
   const done = () => {
     commitPartial(c, !wasActive); if (rec.conv === c) rec.conv = null; render();
     clearTimeout(c._autoTr);
-    if (untranscribed(c).length) c._autoTr = setTimeout(() => { if (c.status === 'stopped' && state.convs.includes(c)) transcribeConv(c, { auto: true }); }, 10000);
+    c._postStopped = false;
+    if (untranscribed(c).length || LT.queue.some(j => j.c === c)) c._autoTr = setTimeout(() => postStop(c), 10000);
     clearTimeout(c._autoSpk);
     c._autoSpk = setTimeout(() => { if (c.status === 'stopped' && state.convs.includes(c) && frags(c).length >= 2 && aiAvailable() && frags(c).some(f => f.speaker == null)) estimateSpeakers(c, { auto: true }); }, 10000);
   };
@@ -1038,7 +1041,7 @@ function doStart() {
    17. S2 Opnemen
    ===================================================================== */
 function liveNode(c, it) {
-  if (it.kind === 'frag') return h('div', { class: 'ln', 'data-id': it.id }, h('span', { class: 'ts', text: `[${fmtT(it.t)}] ` }), h('span', { text: it.text }), it.incomplete ? h('span', { class: 'incompl', text: ' (mogelijk onvolledig)' }) : null);
+  if (it.kind === 'frag') return h('div', { class: 'ln' + (it.prov ? ' prov' : ''), 'data-id': it.id }, h('span', { class: 'ts', text: `[${fmtT(it.t)}] ` }), h('span', { text: it.text }), it.prov ? h('span', { class: 'edited', text: ' voorlopig' }) : null, it.incomplete ? h('span', { class: 'incompl', text: ' (mogelijk onvolledig)' }) : null);
   if (it.kind === 'note') return h('div', { class: 'note', 'data-id': it.id }, h('b', { text: 'Aanvulling: ' }), it.text);
   if (it.kind === 'mark') return h('div', { class: 'sysline mark', 'data-id': it.id, text: `[${fmtT(it.t)} ${it.label}]` });
   return h('div', { class: 'sysline' + (it.kind === 'gap' || it.kind === 'seam' ? ' gap' : ''), 'data-id': it.id, text: itemLine(c, it) });
@@ -1091,7 +1094,7 @@ function viewS2(c) {
       h('button', { type: 'button', class: 'btn sm', text: 'Engels', onclick: () => { c.lang = 'en'; c._langAnswered = true; $('#langbar').classList.add('hidden'); toast('Taal: Engels. Verslag wordt in het Engels gemaakt.'); } }),
       h('button', { type: 'button', class: 'btn quiet sm', text: 'Nederlands houden', onclick: () => { c.lang = 'nl'; c._langAnswered = true; $('#langbar').classList.add('hidden'); } })),
     (engineFor(c) && engineFor(c).recorder) ? h('div', { class: 'recinfo' }, h('div', { class: 'meter', role: 'img', 'aria-label': 'Geluidsniveau' }, h('div', { id: 'lvl' })),
-      h('p', { class: 'muted small', text: 'Opnemen. De tekst komt na Stop: DigiVoice schrijft het gesprek dan uit op dit toestel. Markeringen en notities werken gewoon.' })) : null,
+      h('p', { class: 'muted small', text: liveTrOn() ? 'Opnemen. DigiVoice schrijft het gesprek op dit toestel uit terwijl je praat; de tekst verschijnt in stukken van ongeveer 30 seconden. Markeringen en notities werken gewoon.' : 'Opnemen. De tekst komt na Stop: DigiVoice schrijft het gesprek dan uit op dit toestel. Markeringen en notities werken gewoon.' }), ltStatusNode(c)) : null,
     h('div', { id: 'notext', class: 'notice warn hidden' }, (engineFor(c) && engineFor(c).recorder) ? 'Geen geluid. Staat de microfoon aan? ' : 'Nog geen tekst. Microfoon aan? ', h('button', { type: 'button', class: 'linkbtn', text: 'Hulp', onclick: () => { state.fallbackReason = 'Er komt geen tekst binnen. Controleer de microfoon, of gebruik een alternatief.'; go('s5', { convId: c.id }); } })),
     st === 'interrupted' ? h('div', { class: 'intr-panel', role: 'alert' },
       h('p', null, h('strong', { text: '! Onderbroken. ' }), reasonTxt()), h('p', { text: 'Je tekst tot dat moment is bewaard.' }),
@@ -1202,6 +1205,7 @@ function viewTranscript(c) {
     h('button', { type: 'button', class: 'iconbtn', 'aria-label': 'Volgende treffer', onclick: () => move(1) }, icon('down')),
     h('button', { type: 'button', class: 'btn quiet sm', onclick: () => replaceAllDialog(c), text: 'Vervang overal…' })));
   wrap.append(...audioCard(c));
+  const ltp = ltProgNode(c); if (ltp) wrap.append(ltp);
   wrap.append(speakerBar(c));
   if (ui.spkBusy && ui.spkBusy.conv === c) wrap.append(h('div', { class: 'progress', role: 'status' }, h('span', { text: ui.spkBusy.msg || 'Sprekers inschatten…' }), h('button', { type: 'button', class: 'btn quiet sm', text: 'Annuleer', onclick: () => ui.spkBusy && ui.spkBusy.ctrl.abort() })));
   if (ui.spkErr && ui.spkErrConv === c) wrap.append(h('div', { class: 'notice err', role: 'alert' }, h('span', { text: ui.spkErr + ' ' }), aiAvailable() ? h('button', { type: 'button', class: 'linkbtn', text: 'Opnieuw', onclick: () => estimateSpeakers(c, {}) }) : null));
@@ -1227,7 +1231,8 @@ function transcriptNodes(c, hits) {
       (c.audio && c.audio.length) ? h('button', { type: 'button', class: 'ts', 'aria-label': `Luister vanaf ${fmtT(it.t)}`, onclick: () => playAt(c, it.t) }, `▶ [${fmtT(it.t)}]`) : h('span', { class: 'ts', text: `[${fmtT(it.t)}]` }),
       it.speaker != null ? h('span', { class: 'spk' + (it.est ? ' est' : ''), title: it.est ? 'Schatting – nog niet bevestigd' : null }, (it.est ? '~' : '') + speakerLabel(c, it.speaker), showEstWord ? h('span', { class: 'muted', style: 'font-weight:400', text: ' (schatting)' }) : null) : null,
       it.edited ? h('span', { class: 'edited', text: 'bewerkt' }) : null,
-      it.incomplete ? h('span', { class: 'incompl', text: '⚠ mogelijk onvolledig' }) : null);
+      it.incomplete ? h('span', { class: 'incompl', text: '⚠ mogelijk onvolledig' }) : null,
+      it.prov ? h('span', { class: 'edited prov', text: 'voorlopig' }) : null);
     const node = h('div', { class: 'frag' + (sel ? ' sel' : ''), id: 'fr-' + it.id }, head);
     if (editing) node.append(fragEditor(c, it));
     else node.append(h('p', { class: 'fragtext', tabindex: '0', role: 'button', 'aria-expanded': String(sel), 'aria-label': `Fragment ${fmtT(it.t)}, tik voor acties: ${it.text.slice(0, 60)}`, onclick: () => { ui.sel = sel ? null : it.id; redrawList(c); }, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ui.sel = sel ? null : it.id; redrawList(c); } } }, highlight(it.text, it.id, 0, hits)));
@@ -2412,7 +2417,7 @@ function cleanItem(it) {
     if (!isStr(it.text, 20000) || !it.text.trim()) return null;
     const sp = Number.isInteger(it.speaker) && it.speaker >= 1 && it.speaker <= 99 ? it.speaker : null;
     const notes = Array.isArray(it.notes) ? it.notes.slice(0, 50).filter(n => n && isStr(n.text, 5000) && n.text.trim()).map(n => ({ id: nId(n.id, 'n'), text: n.text })) : [];
-    return { kind: 'frag', id: nId(it.id, 'f'), t, text: it.text, speaker: sp, est: it.est === true, edited: it.edited === true, incomplete: it.incomplete === true, notes, ...(isId(it.audio) ? { audio: it.audio } : {}) };
+    return { kind: 'frag', id: nId(it.id, 'f'), t, text: it.text, speaker: sp, est: it.est === true, edited: it.edited === true, incomplete: it.incomplete === true, notes, ...(isId(it.audio) ? { audio: it.audio } : {}), ...(it.prov === true ? { prov: true } : {}) };
   }
   if (it.kind === 'note') return isStr(it.text, 5000) && it.text.trim() ? { kind: 'note', id: nId(it.id, 'n'), t, text: it.text } : null;
   if (it.kind === 'mark') return ['Actie', 'Besluit', 'Belangrijk'].includes(it.label) ? { kind: 'mark', id: nId(it.id, 'm'), t, label: it.label } : null;
@@ -2452,7 +2457,7 @@ function cleanConv(o) {
   if (c.durationMs < maxT) c.durationMs = maxT + 1000;
   c.capture = o.capture === 'live' ? 'live' : 'record';
   c.audio = (Array.isArray(o.audio) ? o.audio : []).slice(0, 500).filter(a => a && isId(a.id) && isNum(a.t) && a.t >= 0)
-    .map(a => ({ id: a.id, t: a.t, ms: isNum(a.ms) && a.ms >= 0 ? a.ms : 0, mime: isStr(a.mime, 60) && /^audio\//.test(a.mime) ? a.mime : 'audio/webm', size: isNum(a.size) && a.size >= 0 ? a.size : 0, chunks: Number.isInteger(a.chunks) && a.chunks >= 0 ? a.chunks : 0, done: a.done === true }));
+    .map(a => ({ id: a.id, t: a.t, ms: isNum(a.ms) && a.ms >= 0 ? a.ms : 0, mime: isStr(a.mime, 60) && /^audio\//.test(a.mime) ? a.mime : 'audio/webm', size: isNum(a.size) && a.size >= 0 ? a.size : 0, chunks: Number.isInteger(a.chunks) && a.chunks >= 0 ? a.chunks : 0, done: a.done === true, live: isNum(a.live) && a.live >= 0 ? a.live : 0, liveBroken: a.liveBroken === true }));
   c.audioPinned = o.audioPinned === true; c.reportMadeAt = isTs(o.reportMadeAt) ? o.reportMadeAt : null; c.audioDeletedAt = isTs(o.audioDeletedAt) ? o.audioDeletedAt : null;
   c.trErr = isStr(o.trErr, 400) ? o.trErr : '';
   c.activeMs = Math.max(c.activeMs, c.durationMs);
@@ -2506,6 +2511,8 @@ async function loadConvs() {
   if (old) toast(`${old} gesprek${old > 1 ? 'ken' : ''} ouder dan ${CONV_DAYS} dagen automatisch verwijderd.`, { ms: 7000 });
   await saveConvs();
   audioOrphans();
+  repairSegs().then(() => { render(); setTimeout(resumePending, 1500); });
+  modelCached(WHISPER[state.settings.whisper].id).then(v => { if (v) tr.modelKnown = true; });
 }
 function importConvFile(f) {
   if (!f) return;
@@ -2560,10 +2567,10 @@ const WHISPER = {
   small: { id: 'onnx-community/whisper-small', mb: 250, label: 'Small (alleen aanbevolen op laptop)' },
 };
 const MODEL_KEY = 'digivoice.spraakmodel';   // localStorage: alleen modelkeuze en toestemming, geen gespreksdata
-const tr = { worker: null, readyModel: null, job: null, consent: {}, cachedModels: null };
-try { const o = JSON.parse(localStorage.getItem(MODEL_KEY) || '{}'); if (o && WHISPER[o.model]) state.settings.whisper = o.model; if (o && o.consent && typeof o.consent === 'object') tr.consent = o.consent; } catch (e) { }
+const tr = { worker: null, readyModel: null, job: null, consent: {}, cachedModels: null, liveTr: true, forceWasm: false, lastSpeed: null, backend: null, modelKnown: false };
+try { const o = JSON.parse(localStorage.getItem(MODEL_KEY) || '{}'); if (o && WHISPER[o.model]) state.settings.whisper = o.model; if (o && o.consent && typeof o.consent === 'object') tr.consent = o.consent; if (o && o.liveTr === false) tr.liveTr = false; if (o && o.forceWasm === true) tr.forceWasm = true; if (o && typeof o.lastSpeed === 'number' && isFinite(o.lastSpeed)) tr.lastSpeed = o.lastSpeed; if (o && typeof o.backend === 'string' && /^(webgpu|wasm-\d{1,2})$/.test(o.backend)) tr.backend = o.backend; } catch (e) { }
 if (!WHISPER[state.settings.whisper]) state.settings.whisper = 'base';
-function saveModelPrefs() { try { localStorage.setItem(MODEL_KEY, JSON.stringify({ model: state.settings.whisper, consent: tr.consent })); } catch (e) { } }
+function saveModelPrefs() { try { localStorage.setItem(MODEL_KEY, JSON.stringify({ model: state.settings.whisper, consent: tr.consent, liveTr: tr.liveTr, forceWasm: tr.forceWasm, lastSpeed: tr.lastSpeed, backend: tr.backend })); } catch (e) { } }
 
 /* ---------- Audio in IndexedDB ---------- */
 const audioMem = new Map();   // terugval als IndexedDB niet werkt (alleen deze sessie)
@@ -2659,7 +2666,7 @@ function trKill() { try { tr.worker && tr.worker.terminate(); } catch (e) { } tr
 function workerJob(msg, transfer, onProgress) {
   return new Promise((resolve, reject) => {
     const w = trWorker();
-    tr.job = { onMsg: m => { if (m.type === 'error') { tr.job = null; reject(new Error(m.message)); } else if (m.type === 'ready' || m.type === 'result') { tr.job = null; resolve(m); } else onProgress && onProgress(m); },
+    tr.job = { onMsg: m => { if (m.type === 'error') { tr.job = null; reject(new Error(m.message)); } else if (m.type === 'webgpu_failed') { tr.job = null; reject({ webgpuFailed: true, message: m.message }); } else if (m.type === 'ready' || m.type === 'result') { tr.job = null; resolve(m); } else onProgress && onProgress(m); },
       fail: err => { tr.job = null; trKill(); reject(err); } };
     w.postMessage(msg, transfer || []);
   });
@@ -2668,13 +2675,22 @@ async function loadModel(onPct) {
   const m = WHISPER[state.settings.whisper];
   if (tr.readyModel === m.id) return;
   const files = {};
-  await workerJob({ type: 'load', model: m.id }, null, p => {
+  const onP = p => {
     if (p.type !== 'dl') return;
     files[p.file] = { l: p.loaded, t: p.total };
     const v = Object.values(files); const tot = v.reduce((a, x) => a + (x.t || 0), 0); const got = v.reduce((a, x) => a + (x.l || 0), 0);
     onPct(tot ? Math.min(100, Math.round(100 * got / tot)) : 0, got);
-  });
-  tr.readyModel = m.id; tr.cachedModels = null;
+  };
+  let ready;
+  try { ready = await workerJob({ type: 'load', model: m.id, device: tr.forceWasm ? 'wasm' : 'auto' }, null, onP); }
+  catch (e) {
+    if (!(e && e.webgpuFailed)) throw e;
+    console.warn('WebGPU lukt niet, terug naar WASM', e.message);   // fix-12: automatische terugval
+    tr.forceWasm = true; saveModelPrefs(); trKill();
+    ready = await workerJob({ type: 'load', model: m.id, device: 'wasm' }, null, onP);
+  }
+  if (ready && ready.backend) { tr.backend = ready.backend; saveModelPrefs(); }
+  tr.readyModel = m.id; tr.cachedModels = null; tr.modelKnown = true;
 }
 async function decode16k(blob) {
   const ab = await blob.arrayBuffer();
@@ -2687,11 +2703,11 @@ async function decode16k(blob) {
 }
 const whisperLang = c => c.lang === 'en' ? 'english' : c.lang === 'nl' ? 'dutch' : null;   // auto: Whisper herkent de taal zelf
 const NOISE = /^\s*[[(（]?\s*(muziek|music|blank_audio|geluid|stilte|silence|applaus|inaudible|onverstaanbaar)?\s*[\])）]?\s*$/i;
-function insertFrags(c, s, chunks) {
+function insertFrags(c, s, chunks, offSec = 0) {
   for (const ch of chunks || []) {
     const text = String(ch.text || '').replace(/\s+/g, ' ').trim();
     if (!text || NOISE.test(text)) continue;
-    const t = Math.round(s.t + Math.max(0, Number(ch.start) || 0) * 1000);
+    const t = Math.round(s.t + (offSec + Math.max(0, Number(ch.start) || 0)) * 1000);
     c.items.push({ kind: 'frag', id: uid('f'), t: s.ms ? Math.min(t, s.t + s.ms) : t, text, speaker: null, est: false, edited: false, incomplete: false, notes: [], audio: s.id });
   }
   c.items.sort((a, b) => (a.t || 0) - (b.t || 0));   // stabiel: markeringen/naden blijven op hun plek
@@ -2704,6 +2720,8 @@ function updTrUi() {
 }
 async function transcribeConv(c, { auto } = {}) {
   if (ui.trBusy || !state.convs.includes(c) || c.status !== 'stopped') return;
+  if (LT.busy || LT.queue.some(j => j.c === c)) { c._postStopped = true; return; }   // fix-12: eerst de wachtrij van tijdens de opname
+  if (!auto) LT.loadFailed = false;
   const todo = untranscribed(c); if (!todo.length) return;
   if (!(await ensureModelOk())) { if (auto) toast('Uitschrijven uitgesteld. Tik op Uitschrijven als je wilt beginnen.'); render(); return; }
   if (c.status !== 'stopped') return;
@@ -2714,7 +2732,11 @@ async function transcribeConv(c, { auto } = {}) {
     for (const s of todo) {
       if (!ui.trBusy || ui.trBusy.cancelled) throw { cancelled: true };
       ui.trBusy.msg = 'Audio voorbereiden…'; updTrUi();
-      const pcm = await decode16k(await audioBlob(s));
+      let pcm = await decode16k(await audioBlob(s));
+      const off = Math.min(pcm.length, Math.round((s.live || 0) * SR16));   // fix-12: alleen wat nog niet is uitgeschreven
+      if (off) pcm = pcm.slice(off);
+      if (pcm.length < 0.3 * SR16) { s.done = true; doneMs += s.ms || 1; saveConvs(); continue; }
+      const lenS = pcm.length / SR16;
       const res = await workerJob({ type: 'run', audio: pcm, lang: whisperLang(c) }, [pcm.buffer], p => {
         if (p.type !== 'progress' || !ui.trBusy) return;
         const frac = (doneMs + (s.ms || 1) * p.done / p.total) / total;
@@ -2724,8 +2746,10 @@ async function transcribeConv(c, { auto } = {}) {
         updTrUi();
       });
       if (!state.convs.includes(c)) return;
-      insertFrags(c, s, res.chunks); s.done = true; doneMs += s.ms || 1; saveConvs();
+      recordSpeed(res);
+      insertFrags(c, s, res.chunks, off / SR16); s.done = true; s.live = (s.live || 0) + lenS; doneMs += s.ms || 1; saveConvs();
     }
+    finalizeProv(c);
     if (c.lang === 'auto') c.detectedLang = detectLang(frags(c).map(f => f.text).join(' ')) || c.detectedLang;
     toast('Uitgeschreven op dit toestel.'); announce('Uitschrijven klaar');
     audioCleanup(c);
@@ -2738,7 +2762,7 @@ async function transcribeConv(c, { auto } = {}) {
         : 'Uitschrijven lukte niet: ' + msg.slice(0, 200) + '. Je audio is bewaard.';
       console.warn('transcriptie', e);
     }
-  } finally { ui.trBusy = null; wakeOff(); render(); }
+  } finally { ui.trBusy = null; wakeOff(); render(); setTimeout(pumpLive, 0); }
 }
 function cancelTranscribe() { if (!ui.trBusy) return; ui.trBusy.cancelled = true; const j = tr.job; trKill(); if (j) j.fail({ cancelled: true }); }
 /* Besluit 33: audio blijft tot transcript én verslag gemaakt zijn; daarna automatisch weg, tenzij bewaard (pin). */
@@ -2816,7 +2840,184 @@ function modelSettings() {
   return h('section', { class: 'card' }, h('h2', { text: 'Uitschrijven op dit toestel' }),
     h('div', { class: 'field' }, h('span', { text: 'Spraakmodel' }), h('div', { class: 'seg', role: 'group', 'aria-label': 'Spraakmodel' }, Object.entries(WHISPER).map(([k, m]) => h('button', { type: 'button', 'aria-pressed': String(state.settings.whisper === k), text: m.label, onclick: () => { state.settings.whisper = k; saveModelPrefs(); trKill(); render(); } })))),
     h('p', { class: 'small' }, 'Model: ', st, `. Grootte ca. ${WHISPER[state.settings.whisper].mb} MB, eenmalig van Hugging Face; er gaat geen audio naartoe.`),
+    h('label', { class: 'check' }, h('input', { type: 'checkbox', id: 'livetr', checked: liveTrOn(), onchange: e => { tr.liveTr = e.target.checked; saveModelPrefs(); } }),
+      h('span', null, h('strong', { text: 'Uitschrijven tijdens opname' }), h('br'), h('span', { class: 'muted small', text: 'De tekst verschijnt al tijdens de opname (in stukken van ca. 30 s), zodat je na Stop bijna niet hoeft te wachten. Dit kost meer batterij. Uit: uitschrijven pas na Stop.' }))),
+    h('p', { class: 'small', id: 'backend' }, `Rekenen met: ${BACKEND_TXT(tr.backend)}`, window.crossOriginIsolated ? '' : ' · meerdere kernen nog niet actief (de app is nog niet geïsoleerd; open de app opnieuw)', '.'),
+    h('p', { class: 'small', id: 'speed', text: tr.lastSpeed ? `Snelheid laatste uitschrijven: ${tr.lastSpeed.toFixed(1).replace('.', ',')}× realtime (1 minuut audio in ca. ${Math.max(1, Math.round(60 / tr.lastSpeed))} s).` : 'Snelheid: nog niet gemeten.' }),
     h('p', { class: 'small' }, 'Opslag: ', est, `. Audio van gesprekken: ${fmtMB(audioTot)}.`));
+}
+
+/* =====================================================================
+   22f. Uitschrijven tijdens de opname (fix-12, besluit Dave na test A54)
+   Naast MediaRecorder tapt de recorder ruwe PCM (16 kHz mono). Elke ~30 s (geknipt op een stil moment)
+   gaat een venster met 1 s overlap naar dezelfde Whisper-worker (één wachtrij). Fragmenten verschijnen
+   tijdens de opname als "voorlopig". Na Stop volgt alleen het laatste stuk plus eventuele achterstand.
+   Per audiodeel houdt s.live bij tot welke seconde er al is uitgeschreven (bewaard in IndexedDB); na een
+   crash wordt de rest uit de opgeslagen audio uitgeschreven.
+   ===================================================================== */
+const LT = { queue: [], busy: false, bufs: new Map(), needModel: false, loadFailed: false, msg: null };
+const SR16 = 16000, WIN_S = 30, OVL_S = 1, MAXQ = 20;
+const liveTrOn = () => tr.liveTr !== false;
+function quietIdx(a, from, to) {
+  const F = 800; let best = to, bestV = Infinity;
+  for (let i = from; i + F <= to; i += F) { let s = 0; for (let k = i; k < i + F; k++) s += a[k] * a[k]; if (s < bestV) { bestV = s; best = i + F / 2; } }
+  return Math.floor(best);
+}
+function onPcm({ segId, pcm }) {
+  const c = rec.conv; if (!c || !liveTrOn() || LT.loadFailed) return;
+  const s = (c.audio || []).find(x => x.id === segId); if (!s || s.liveBroken || s.done) return;
+  let b = LT.bufs.get(segId);
+  if (!b) { b = { c, s, parts: [], len: 0, base: s.live || 0, cut: s.live || 0 }; LT.bufs.set(segId, b); }
+  b.parts.push(pcm); b.len += pcm.length;
+  if (b.base + b.len / SR16 - b.cut >= WIN_S) cutWindow(b, false);
+}
+function onPcmEnd({ segId }) { const b = LT.bufs.get(segId); if (b) cutWindow(b, true); }
+function cutWindow(b, final) {
+  let all = b.parts.length === 1 ? b.parts[0] : null;
+  if (!all) { all = new Float32Array(b.len); let o = 0; for (const p of b.parts) { all.set(p, o); o += p.length; } }
+  const own = Math.max(0, Math.min(all.length, Math.round((b.cut - b.base) * SR16)));
+  const end = final ? all.length : quietIdx(all, Math.min(all.length, own + (WIN_S - 3) * SR16), Math.min(all.length, own + WIN_S * SR16));
+  const ws = Math.max(0, own - OVL_S * SR16);
+  const job = { c: b.c, s: b.s, audio: all.slice(ws, end), winStart: b.base + ws / SR16, ownStart: b.cut, end: b.base + end / SR16, final };
+  const keep = Math.max(0, end - OVL_S * SR16);   // 1 s overlap bewaren als context voor het volgende venster
+  b.parts = [all.slice(keep)]; b.len = all.length - keep; b.base += keep / SR16; b.cut = job.end;
+  if (final) LT.bufs.delete(b.s.id);
+  if (b.s.liveBroken) return;
+  if (LT.queue.length >= MAXQ && !final) {   // achterstand te groot: rest van dit deel na Stop uit de opgeslagen audio
+    b.s.liveBroken = true; LT.bufs.delete(b.s.id); saveConvs(); updLiveUi(); return;
+  }
+  LT.queue.push(job); updLiveUi(); pumpLive();
+}
+const NOISE_TXT = t => !t || NOISE.test(t);
+function insertLive(job, chunks) {
+  const c = job.c, s = job.s;
+  const prev = frags(c).filter(f => f.audio === s.id).pop();
+  let last = prev ? prev.text : '';
+  for (const ch of chunks || []) {
+    const text = String(ch.text || '').replace(/\s+/g, ' ').trim();
+    if (NOISE_TXT(text)) continue;
+    const abs = job.winStart + Math.max(0, Number(ch.start) || 0);
+    if (abs < job.ownStart - 0.2) continue;      // ontdubbelen: dit stuk viel in de overlap (al in het vorige venster)
+    if (text === last) continue;                 // zelfde zin nog eens over de knip heen
+    c.items.push({ kind: 'frag', id: uid('f'), t: Math.round(s.t + abs * 1000), text, speaker: null, est: false, edited: false, incomplete: false, notes: [], audio: s.id, prov: true });
+    last = text;
+  }
+  c.items.sort((a, b) => (a.t || 0) - (b.t || 0));
+  refreshLists(c);
+}
+function refreshLists(c) {
+  if (cur() !== c) return;
+  if (state.screen === 's2') { const live = $('#live'); if (live) { live.replaceChildren(...c.items.map(it => liveNode(c, it)), h('div', { id: 'partial', class: 'ln partial', 'aria-hidden': 'true' })); scrollLiveEnd(); } }
+  else if (state.screen === 's3' && $('#tlist')) redrawList(c);
+}
+function recordSpeed(res) {
+  if (res && res.audioMs && res.ms) { tr.lastSpeed = res.audioMs / res.ms; if (res.backend) tr.backend = res.backend; saveModelPrefs(); }
+}
+async function pumpLive() {
+  if (LT.busy || ui.trBusy || !LT.queue.length) return;
+  const m = WHISPER[state.settings.whisper];
+  if (tr.readyModel !== m.id && !(tr.consent[m.id] || tr.modelKnown)) { LT.needModel = true; updLiveUi(); return; }
+  LT.busy = true; LT.needModel = false;
+  const job = LT.queue[0]; const c = job.c;
+  try {
+    if (tr.readyModel !== m.id) {
+      LT.msg = 'Spraakmodel laden…'; updLiveUi();
+      await loadModel((pct, got) => { LT.msg = `Spraakmodel downloaden… ${pct}% (${fmtMB(got)})`; updLiveUi(); });
+    }
+    LT.msg = null; updLiveUi();
+    if (!job.s.liveBroken && state.convs.includes(c) && job.audio.length >= 0.3 * SR16) {
+      const res = await workerJob({ type: 'run', audio: job.audio, lang: whisperLang(c) }, [job.audio.buffer]);
+      recordSpeed(res);
+      if (state.convs.includes(c)) insertLive(job, res.chunks);
+    }
+    if (!job.s.liveBroken) { job.s.live = job.end; if (job.final) job.s.done = true; }
+    saveConvs();
+  } catch (e) {
+    console.warn('uitschrijven tijdens opname', e);
+    if (tr.readyModel !== m.id) {   // model niet te laden (bv. geen internet): niet blijven proberen, na Stop handmatig
+      LT.loadFailed = true;
+      for (const j of LT.queue) j.s.liveBroken = true;
+      LT.queue = [job]; LT.bufs.clear();
+    } else job.s.liveBroken = true;
+    saveConvs();
+  } finally {
+    LT.queue.shift(); LT.busy = false; LT.msg = null; updLiveUi(); afterLive(c);
+    setTimeout(pumpLive, 0);
+  }
+}
+function afterLive(c) {
+  if (LT.queue.some(j => j.c === c) || c.status !== 'stopped' || !state.convs.includes(c)) return;
+  if (untranscribed(c).length) { if (c._postStopped) transcribeConv(c, { auto: true }); return; }
+  if (finalizeProv(c)) { toast('Uitgeschreven op dit toestel.'); announce('Uitschrijven klaar'); audioCleanup(c); }
+  render();
+}
+function finalizeProv(c) {   // alles uitgeschreven: "voorlopig" vervalt
+  let n = 0; for (const f of frags(c)) if (f.prov) { delete f.prov; n++; }
+  if (n) { if (c.lang === 'auto') c.detectedLang = detectLang(frags(c).map(f => f.text).join(' ')) || c.detectedLang; saveConvs(); }
+  return n > 0;
+}
+async function postStop(c) {   // 10 s na Stop (venster voor "Verder opnemen")
+  if (c.status !== 'stopped' || !state.convs.includes(c)) return;
+  c._postStopped = true;
+  if (LT.queue.some(j => j.c === c)) {
+    if (LT.needModel) {
+      if (await ensureModelOk()) { LT.needModel = false; pumpLive(); }
+      else { LT.queue = LT.queue.filter(j => { if (j.c === c) j.s.liveBroken = true; return j.c !== c; }); LT.needModel = false; toast('Uitschrijven uitgesteld. Tik op Uitschrijven als je wilt beginnen.'); saveConvs(); render(); }
+    }
+    return;
+  }
+  if (LT.busy) return;   // afterLive pakt het op
+  if (untranscribed(c).length) transcribeConv(c, { auto: true });
+  else if (finalizeProv(c)) { toast('Uitgeschreven op dit toestel.'); audioCleanup(c); render(); }
+}
+function ltJobs(c) { return LT.queue.filter(j => j.c === c).length; }
+function ltStatusNode(c) {
+  if (!liveTrOn() || c.simulated || !(engineFor(c) && engineFor(c).recorder)) return null;
+  const n = ltJobs(c);
+  const kids = [];
+  if (LT.needModel) kids.push(h('span', { text: 'Om al tijdens de opname uit te schrijven is het spraakmodel nodig. ' }),
+    h('button', { type: 'button', class: 'btn sm', id: 'ltmodel', text: 'Spraakmodel downloaden', onclick: () => ensureModelOk().then(ok => { if (ok) { LT.needModel = false; pumpLive(); } }) }));
+  else if (LT.msg) kids.push(h('span', { text: LT.msg }));
+  else kids.push(h('span', { text: n ? `Uitschrijven tijdens opname: ${n} stuk${n > 1 ? 'ken' : ''} in de wachtrij.` : 'Uitschrijven tijdens opname: tekst verschijnt telkens na ongeveer 30 seconden.' }));
+  return h('p', { class: 'muted small', id: 'ltstatus', role: 'status' }, kids);
+}
+function ltProgNode(c) {
+  const n = ltJobs(c); if (!n || c.status !== 'stopped') return null;
+  return h('div', { class: 'progress', id: 'ltprog', role: 'status' }, h('span', { text: LT.needModel ? 'Wacht op het spraakmodel…' : LT.msg || `Uitschrijven… nog ${n} stuk${n > 1 ? 'ken' : ''}` }));
+}
+function updLiveUi() {
+  const c = LT.queue.length ? LT.queue[0].c : cur();
+  const st = $('#ltstatus'); if (st && c) { const nn = ltStatusNode(c); if (nn) st.replaceWith(nn); }
+  const pr = $('#ltprog'); const cc = cur();
+  if (cc && state.screen === 's3') { const nn = ltProgNode(cc); if (pr && nn) pr.replaceWith(nn); else if (pr && !nn) pr.remove(); else if (!pr && nn) { const t = $('#tlist'); t && t.parentElement.insertBefore(nn, t); } }
+}
+async function repairSegs() {   // na een crash: aantal opgeslagen stukjes per audiodeel opnieuw tellen
+  if (store.mode !== 'idb' || !store.db) return;
+  for (const c of state.convs) for (const s of [...(c.audio || [])]) {
+    if (s.chunks > 0 && s.size > 0) continue;
+    try {
+      const blobs = await idbReq(store.db.transaction('kv', 'readonly').objectStore('kv').getAll(aRange(s.id)));
+      if (!blobs.length) { c.audio = c.audio.filter(x => x !== s); continue; }
+      s.chunks = blobs.length; s.size = blobs.reduce((a, b) => a + (b.size || 0), 0);
+      if (!s.ms) s.ms = Math.max(0, (c.durationMs || 0) - s.t);
+    } catch (e) { console.warn('audio herstellen', e); }
+  }
+}
+async function resumePending() {   // na herladen: niet afgemaakte delen alsnog uitschrijven (alleen als het model al mag)
+  const m = WHISPER[state.settings.whisper];
+  if (!liveTrOn() || !(tr.consent[m.id] || tr.modelKnown)) return;   // uit = gedrag fix-11: handmatig via Uitschrijven
+  for (const c of state.convs) {
+    if (c.status !== 'stopped' || !untranscribed(c).length || (rec.conv && rec.conv.status !== 'stopped')) continue;
+    c._postStopped = true;
+    await transcribeConv(c, { auto: true });
+  }
+}
+const BACKEND_TXT = b => !b ? 'nog niet bekend (wordt bepaald bij het eerste uitschrijven)' : b === 'webgpu' ? 'WebGPU (grafische chip)' : b === 'wasm-1' ? '1 kern' : `${b.replace('wasm-', '')} kernen`;
+function canIsoReload() {
+  try { if (sessionStorage.getItem('dv-coi')) return false; } catch (e) { return false; }
+  if (window.crossOriginIsolated || (rec.conv && rec.conv.status !== 'stopped') || LT.busy || ui.trBusy || state.screen !== 's0' || (dlgEl && dlgEl.open)) return false;
+  try { sessionStorage.setItem('dv-coi', '1'); } catch (e) { return false; }
+  return true;
 }
 
 /* =====================================================================
@@ -2840,7 +3041,9 @@ try { history.replaceState({ s: 's0' }, ''); } catch (e) { }
 { const hp0 = String(location.hash || '').replace(/^#/, '').toLowerCase(); if (Object.prototype.hasOwnProperty.call(PAGES, hp0)) location.replace(hp0 + '.html'); }
 render();
 storeInit().catch(e => { console.warn('opslag', e); store.mode = 'none'; render(); });
-if (window.DVP) { DVP.registerSW(showUpdate); DVP.onInstallChange(() => render()); }
+if (window.DVP) { DVP.registerSW(showUpdate, canIsoReload); DVP.onInstallChange(() => render()); }
+// fix-12: al gecontroleerd door de service worker maar nog niet geïsoleerd (eerste bezoek): één keer netjes herladen
+setTimeout(() => { if (navigator.serviceWorker && navigator.serviceWorker.controller && !window.crossOriginIsolated && canIsoReload()) location.reload(); }, 1500);
 window.addEventListener('pointerdown', () => { if (!pwa.persistAsked && window.DVP) { pwa.persistAsked = true; DVP.persistStorage().then(v => { pwa.persisted = v; }); } }, { once: true, capture: true });
 setInterval(() => saveConvs(false), 3000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveConvs(true); });

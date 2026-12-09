@@ -1,4 +1,4 @@
-// Versie: fix-11
+// Versie: fix-12
 // DigiVoice route 2 (PWA) – platform-adapters. Geen gebruikersdata, geen externe verbindingen.
 // - Spraak: Web Speech API (webkitSpeechRecognition) met dezelfde interface als de artifact-capability `dictation`
 // - Service worker: registratie + melding bij een nieuwe versie
@@ -88,10 +88,37 @@ window.DVP = (() => {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.MediaRecorder) return null;
     const MIMES = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/ogg;codecs=opus'];
     const mime = MIMES.find(m => { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } }) || '';
-    const H = { s: [], seg: [], segend: [], err: [] };
+    const H = { s: [], seg: [], segend: [], err: [], pcm: [], pcmend: [] };
     const emit = (k, v) => H[k].forEach(fn => { try { fn(v); } catch (e) { console.error(e); } });
     const SEG_MS = 5 * 60 * 1000, SLICE = 10000;
     let stream = null, mr = null, seg = null, rot = null, actx = null, analyser = null, buf = null, listening = false, peak = 0;
+    /* fix-12: PCM-tap voor uitschrijven tijdens de opname. Frames gaan via een AudioWorklet (of ScriptProcessor als terugval)
+       naar deze thread en worden hier naar 16 kHz mono teruggebracht (gemiddelde per uitvoersample). */
+    let tapOn = false, tapNode = null, sink = null, rs = { ratio: 3, acc: 0, cnt: 0, pos: 0, bound: 3 };
+    function pcmIn(block) {
+      if (!tapOn || !seg) return;
+      const out = new Float32Array(Math.ceil(block.length / rs.ratio) + 2); let o = 0;
+      for (let i = 0; i < block.length; i++) {
+        rs.acc += block[i]; rs.cnt++; rs.pos += 1;
+        if (rs.pos >= rs.bound) { out[o++] = rs.acc / rs.cnt; rs.acc = 0; rs.cnt = 0; rs.bound += rs.ratio; }
+      }
+      if (o) emit('pcm', { segId: seg.id, pcm: out.slice(0, o) });
+    }
+    async function openTap() {
+      if (!tapOn || !actx) return;
+      rs = { ratio: actx.sampleRate / 16000, acc: 0, cnt: 0, pos: 0, bound: actx.sampleRate / 16000 };
+      const src = actx.createMediaStreamSource(stream);
+      sink = actx.createGain(); sink.gain.value = 0; sink.connect(actx.destination);
+      try {
+        await actx.audioWorklet.addModule(new URL('pcm-worklet.js', document.baseURI).href);
+        tapNode = new AudioWorkletNode(actx, 'pcm-tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1 });
+        tapNode.port.onmessage = e => pcmIn(e.data);
+      } catch (e) {
+        tapNode = actx.createScriptProcessor(4096, 1, 1);   // terugval voor oudere browsers
+        tapNode.onaudioprocess = ev => pcmIn(ev.inputBuffer.getChannelData(0).slice(0));
+      }
+      src.connect(tapNode); tapNode.connect(sink);
+    }
     async function openStream() {
       // fix-11: ruimte-opname. Ruisonderdrukking en echo-onderdrukking uit, anders filtert het toestel
       // stemmen op afstand (bv. uit de luidspreker van een laptop) weg. Whisper kan zelf goed met ruis om.
@@ -104,6 +131,7 @@ window.DVP = (() => {
         src.connect(analyser); buf = new Float32Array(analyser.fftSize);
         if (actx.state === 'suspended') actx.resume().catch(() => {});
       } catch (e) { analyser = null; }
+      try { await openTap(); } catch (e) { console.warn('pcm-tap', e); tapNode = null; }
     }
     function startSeg() {
       const id = 'a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -124,6 +152,7 @@ window.DVP = (() => {
     function endSeg() {
       return new Promise(res => {
         const r = mr, sg = seg; clearTimeout(rot); mr = null; seg = null;
+        if (sg) emit('pcmend', { segId: sg.id });
         if (!r) { res(); return; }
         r.onstop = async () => { await Promise.all(sg.pending); emit('segend', { segId: sg.id, size: sg.size, chunks: sg.n }); res(); };
         try { r.stop(); } catch (e) { res(); }
@@ -133,12 +162,14 @@ window.DVP = (() => {
     function rotate() { if (!listening) return; const old = endSeg(); startSeg(); return old; }
     function release() {
       try { stream && stream.getTracks().forEach(t => t.stop()); } catch (e) { }
+      try { tapNode && tapNode.disconnect(); } catch (e) { }
       try { actx && actx.close(); } catch (e) { }
-      stream = null; actx = null; analyser = null;
+      stream = null; actx = null; analyser = null; tapNode = null; sink = null;
     }
     function fail(reason) { if (!listening) return; listening = false; endSeg().then(release); emit('s', { state: 'idle', reason }); }
     return {
       recorder: true, mime,
+      setTap(on) { tapOn = !!on; },
       start() {
         return (async () => {
           if (listening) return;
@@ -162,16 +193,21 @@ window.DVP = (() => {
       peak: () => peak,
       onPartial() { }, onFinal() { },
       onState(fn) { H.s.push(fn); }, onSegment(fn) { H.seg.push(fn); }, onSegmentEnd(fn) { H.segend.push(fn); }, onError(fn) { H.err.push(fn); },
+      onPcm(fn) { H.pcm.push(fn); }, onPcmEnd(fn) { H.pcmend.push(fn); },
     };
   }
 
   /* ---------- Service worker ---------- */
-  function registerSW(onUpdate) {
+  function registerSW(onUpdate, canReload) {
     if (!('serviceWorker' in navigator)) return;
-    let refreshing = false;
-    navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) return; refreshing = true; location.reload(); });
+    let refreshing = false, wanted = false;
+    // fix-12: herladen alleen na "Vernieuwen", of bij de eerste activering (voor cross-origin-isolatie) als de app dat toelaat
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (refreshing) return;
+      if (wanted || (canReload && canReload())) { refreshing = true; location.reload(); }
+    });
     navigator.serviceWorker.register('sw.js').then(reg => {
-      const offer = w => { if (w && navigator.serviceWorker.controller) onUpdate(() => w.postMessage({ type: 'SKIP_WAITING' })); };
+      const offer = w => { if (w && navigator.serviceWorker.controller) onUpdate(() => { wanted = true; w.postMessage({ type: 'SKIP_WAITING' }); }); };
       if (reg.waiting) offer(reg.waiting);
       reg.addEventListener('updatefound', () => {
         const w = reg.installing; if (!w) return;

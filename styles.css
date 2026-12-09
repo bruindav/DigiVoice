@@ -1,4 +1,4 @@
-/* Versie: fix-11 */
+/* Versie: fix-12 */
 /* Versie: fix-9 – route 2 (PWA); geen externe fonts, systeemfont (schermen.md §5) */
 :root{color-scheme:light dark;
   --bg:light-dark(#FFFFFF,#121417);--surface:light-dark(#F3F5F7,#1E2227);--surface2:light-dark(#E8ECF0,#272C33);
@@ -255,6 +255,9 @@ table.slots tr.gap td{color:var(--muted)}
 .trbar{height:10px;border-radius:5px;background:var(--surface2);overflow:hidden;margin-top:4px}
 .trbar>span{display:block;height:100%;width:0;background:var(--accent)}
 .audiocard{margin:8px 0}
+/* fix-12: voorlopige tekst (uitschrijven tijdens de opname) */
+.live .ln.prov{color:var(--muted)}
+.edited.prov{border-style:dashed}
 .audiocard audio{width:100%;margin:8px 0 2px}
 #updbar .upd{max-width:1600px;margin:0 auto;padding:8px 12px;background:var(--accent-soft);border-bottom:2px solid var(--accent);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .installcard{border:2px dashed var(--accent)}

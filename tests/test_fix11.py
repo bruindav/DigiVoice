@@ -1,5 +1,5 @@
-# Versie: fix-11
-"""Playwright-tests fix-11: opnemen (MediaRecorder) + lokaal uitschrijven (Whisper-worker gemockt).
+# Versie: fix-12
+"""Playwright-tests fix-11 (bijgewerkt fix-12: draait met "Uitschrijven tijdens opname" uit): opnemen (MediaRecorder) + lokaal uitschrijven (Whisper-worker gemockt).
 Chrome krijgt een nep-microfoon met een toon (--use-fake-device-for-media-stream + --use-file-for-fake-audio-capture).
 Start zelf een lokale server (python3 -m http.server).
 
@@ -80,11 +80,12 @@ try:
         ctx = browser.new_context(viewport={"width": 412, "height": 900}, accept_downloads=True)
         ctx.grant_permissions(["microphone"], origin=BASE.rstrip("/"))
         ctx.add_init_script(FAKE_WORKER)
+        ctx.add_init_script("localStorage.getItem('digivoice.spraakmodel') || localStorage.setItem('digivoice.spraakmodel', JSON.stringify({ liveTr: false }))")   # fix-12: test het fix-11-gedrag (uitschrijven na Stop)
         pg = ctx.new_page(); errs = []; csp = []
         pg.on("console", lambda m: (csp.append(m.text) if CSP_RE.search(m.text) else None, errs.append(m.text) if m.type == "error" else None))
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(1000)
-        check("versie fix-11", "fix-11" in pg.locator("#hdr").inner_text())
+        check("versie fix-12", "fix-12" in pg.locator("#hdr").inner_text())
         pg.locator(".modecard").nth(1).click()
         pg.get_by_role("button", name="Nieuw gesprek").click()
         pg.locator("details.more summary").click()
@@ -183,13 +184,13 @@ try:
         # offline na (gemockte) modelcache: opnemen + uitschrijven zonder netwerk
         ctx = browser.new_context(viewport={"width": 412, "height": 900}); ctx.grant_permissions(["microphone"], origin=BASE.rstrip("/"))
         ctx.add_init_script(FAKE_WORKER)
-        ctx.add_init_script("localStorage.setItem('digivoice.spraakmodel', JSON.stringify({ model: 'base', consent: { 'onnx-community/whisper-base': true } }))")
+        ctx.add_init_script("localStorage.setItem('digivoice.spraakmodel', JSON.stringify({ model: 'base', consent: { 'onnx-community/whisper-base': true }, liveTr: false }))")
         pg = ctx.new_page(); errs = []
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(500)
         pg.evaluate("navigator.serviceWorker.ready.then(() => true)"); pg.reload(); pg.wait_for_timeout(800)
         ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(1000)
-        check("offline: app opent", "fix-11" in pg.locator("#hdr").inner_text())
+        check("offline: app opent", "fix-12" in pg.locator("#hdr").inner_text())
         pg.locator(".modecard").nth(1).click()
         pg.get_by_role("button", name="Nieuw gesprek").click()
         pg.locator(".sticky-bottom .check input").check()
@@ -201,7 +202,7 @@ try:
 
         # echte worker: laadt transformers.js uit vendor/; model downloaden faalt in deze omgeving → nette melding
         ctx = browser.new_context(viewport={"width": 1366, "height": 800}); ctx.grant_permissions(["microphone"], origin=BASE.rstrip("/"))
-        ctx.add_init_script("localStorage.setItem('digivoice.spraakmodel', JSON.stringify({ model: 'base', consent: { 'onnx-community/whisper-base': true } }))")
+        ctx.add_init_script("localStorage.setItem('digivoice.spraakmodel', JSON.stringify({ model: 'base', consent: { 'onnx-community/whisper-base': true }, liveTr: false }))")
         pg = ctx.new_page(); errs = []; csp = []
         pg.on("console", lambda m: (csp.append(m.text) if CSP_RE.search(m.text) else None, errs.append(m.text) if m.type == "error" else None))
         pg.on("pageerror", lambda e: errs.append(str(e)))
