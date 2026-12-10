@@ -1,4 +1,4 @@
-<!doctype html><!-- Versie: fix-13 -->
+<!doctype html><!-- Versie: fix-14 -->
 <html lang="nl"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -44,7 +44,7 @@
 
   <section>
     <h2>Uitschrijven op dit toestel</h2>
-    <p>Het uitschrijven gebeurt <strong>op dit toestel</strong>, standaard al tijdens de opname. Na <strong>Stop</strong> hoeft alleen het laatste deel nog; de statusregel toont dat in minuten, bijvoorbeeld “Uitschrijven: 3:30 van 6:09 klaar · ca. 1 min te gaan”. Een nieuwe opname gaat altijd voor: wordt er nog een ouder gesprek uitgeschreven, dan pauzeert dat en gaat het na de opname vanzelf verder. Gaat er iets mis of sluit de app, dan wordt de rest later uit de bewaarde audio uitgeschreven; wat al klaar was, blijft staan. Alleen als het echt vastloopt zie je de knop <strong>Uitschrijven hervatten</strong>. Onder <strong>Instellingen → Technische details</strong> staan meetgegevens (wachttijd en rekentijd per halve minuut, geen gespreksinhoud) die je kunt kopiëren als iets traag gaat.</p>
+    <p>Het uitschrijven gebeurt <strong>op dit toestel</strong>, standaard al tijdens de opname. Na <strong>Stop</strong> hoeft alleen het laatste deel nog; de statusregel toont dat in minuten, bijvoorbeeld “Uitschrijven: 3:30 van 6:09 klaar · ca. 1 min te gaan”. Het scherm blijft aan tot het uitschrijven klaar is; ga je toch even naar een andere app of valt het scherm uit, dan gaat het uitschrijven vanzelf verder zodra je terugkomt. Een nieuwe opname gaat altijd voor: wordt er nog een ouder gesprek uitgeschreven, dan pauzeert dat en gaat het na de opname vanzelf verder. Gaat er iets mis of sluit de app, dan wordt de rest later uit de bewaarde audio uitgeschreven; wat al klaar was, blijft staan. Alleen als het echt vastloopt zie je de knop <strong>Uitschrijven hervatten</strong>. Onder <strong>Instellingen → Technische details</strong> staan meetgegevens (wachttijd en rekentijd per halve minuut, geen gespreksinhoud) die je kunt kopiëren als iets traag gaat.</p>
     <p>In Instellingen kun je <strong>Uitschrijven tijdens opname</strong> uitzetten (dat spaart batterij). DigiVoice schrijft dan pas na Stop uit, met een voortgangsbalk; met <strong>Annuleer</strong> stop je en met <strong>Uitschrijven</strong> begin je later opnieuw.</p>
     <p>DigiVoice rekent met de grafische chip (WebGPU) als je toestel dat kan, en anders met meerdere processorkernen. In Instellingen zie je waarmee er wordt gerekend en hoe snel het laatste uitschrijven was. De eerste keer na installeren of bijwerken herlaadt de app zich één keer om met meerdere kernen te kunnen rekenen.</p>
     <p>De eerste keer is daarvoor een spraakmodel nodig (Whisper, ca. 80 MB). Dat wordt na je toestemming eenmalig gedownload van Hugging Face en daarna bewaard, zodat uitschrijven ook zonder internet werkt. Gebruik daarvoor bij voorkeur wifi. Er gaat geen audio naar Hugging Face.</p>
@@ -66,12 +66,15 @@
   <section>
     <h2>Sprekers benoemen</h2>
     <p>Tik op een stukje tekst en kies <strong>Spreker</strong> om aan te geven wie er praat. Tik daarna in de balk <strong>Sprekers</strong> op een spreker om er een naam aan te koppelen. Plak je een transcript met “Naam:” aan het begin van de regels, dan worden de sprekers vanzelf herkend.</p>
-    <p>Automatisch sprekers inschatten met AI volgt in een volgende versie.</p>
+    <p>Heb je een Claude-sleutel ingesteld, dan schat DigiVoice na het uitschrijven automatisch in wie er praat (gemarkeerd als schatting). Met <strong>Sprekers inschatten</strong> doe je dat later opnieuw. Controleer en benoem de sprekers daarna zelf.</p>
   </section>
 
   <section>
     <h2>Verslag maken en vragen stellen</h2>
-    <p>Verslag maken, vertalen, vragen stellen over het gesprek en memo’s netjes maken gebeurt met AI. Die functies volgen in een volgende versie van DigiVoice. De knoppen staan er al en laten dat zien. Tot die tijd kun je het transcript exporteren.</p>
+    <p>Verslag maken, vertalen, vragen stellen over het gesprek, sprekers inschatten en memo’s netjes maken gebeurt met Claude van Anthropic, met je <strong>eigen API-sleutel</strong>. Stel die één keer in via <strong>Instellingen → AI (Claude)</strong>: maak op console.anthropic.com een sleutel, zet daar een lage bestedingslimiet, plak de sleutel in DigiVoice en tik op <strong>Test</strong>. Zonder sleutel zie je bij de AI-knoppen “Stel eerst je Claude-sleutel in”.</p>
+    <p>Kies in het tabblad <strong>Verslag</strong> het sjabloon en tik op <strong>Maak verslag</strong>. Het verslag verschijnt terwijl het wordt geschreven; met <strong>Stop met maken</strong> breek je af. Onder <strong>Extra instructies voor dit verslag</strong> kun je iets meegeven, zoals “focus op besluiten over budget” of “schrijf in de wij-vorm”. Dat wordt per gesprek onthouden. Met <strong>Opnieuw maken met andere instructies</strong> probeer je een andere insteek. Claude blijft zich houden aan de vaste regels: alleen wat in het gesprek staat, niets verzinnen.</p>
+    <p>Na elke AI-aanroep zie je hoeveel tokens er zijn gebruikt en een kostenindicatie. Dat is een schatting; je echte kosten zie je bij Anthropic. Lange gesprekken (ruim een uur) gaan in één keer; alleen heel lange transcripten worden in delen samengevat en samengevoegd.</p>
+    <p>Een verslag is gemaakt door AI. Lees het na en verbeter het voordat je het deelt.</p>
   </section>
 
   <section>

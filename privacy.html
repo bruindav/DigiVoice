@@ -1,4 +1,4 @@
-<!doctype html><!-- Versie: fix-13 -->
+<!doctype html><!-- Versie: fix-14 -->
 <html lang="nl"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -14,7 +14,7 @@
     <p class="lead">DigiVoice verzamelt geen gegevens over jou op een server. Hieronder staat precies wat er gebeurt.</p>
   </header>
 
-  <p class="box"><strong>Kort gezegd:</strong> je opnames, transcripten, memo’s en log blijven op je eigen toestel; uitschrijven gebeurt standaard ook op je toestel. Geen account, geen reclame, geen tracking en geen cookies. In deze versie gaat er niets naar AI.</p>
+  <p class="box"><strong>Kort gezegd:</strong> je opnames, transcripten, memo’s en log blijven op je eigen toestel; uitschrijven gebeurt standaard ook op je toestel. Geen account, geen reclame, geen tracking en geen cookies. Alleen als je zelf een AI-functie gebruikt met je eigen Claude-sleutel, gaat de tekst daarvoor naar Anthropic (nooit audio).</p>
 
   <section>
     <h2>Waar je gegevens staan</h2>
@@ -41,7 +41,10 @@
 
   <section>
     <h2>AI</h2>
-    <p>In deze versie gaat er niets naar Claude of een andere AI. AI-functies komen in een volgende versie, en dan alleen met je eigen sleutel en alleen als je zelf op een AI-knop tikt. Je activiteitenlog gaat nooit naar AI.</p>
+    <p>AI-functies (verslag, vertalen, vragen, sprekers inschatten, memo netjes maken) werken alleen als je zelf een eigen API-sleutel van Anthropic instelt. Pas als je zo’n functie gebruikt, stuurt je browser de tekst die daarvoor nodig is (transcript, notities, deelnemers of de memo) rechtstreeks naar de Claude API van Anthropic. Er gaat nooit audio naartoe en je activiteitenlog gaat nooit naar AI.</p>
+    <p>Vóór de eerste aanroep per gesprek zie je wat er gaat. Standaard worden ingevoerde namen van deelnemers vervangen door rollen (“Deelnemer A”). Namen die alleen in het gesprek vallen, worden niet herkend.</p>
+    <p>Je sleutel staat alleen op dit toestel, in de opslag van de browser. Hij gaat alleen naar api.anthropic.com en komt niet in exports, back-ups of de technische details. Met <strong>Wis sleutel</strong> haal je hem weg. Iedereen die dit toestel en deze browser kan gebruiken, kan ook je sleutel gebruiken. Zet daarom bij Anthropic een bestedingslimiet en trek de sleutel in als je toestel kwijt is.</p>
+    <p>Anthropic verwerkt de tekst volgens zijn eigen voorwaarden en privacybeleid voor de API (commercial terms). Volgens Anthropic worden gegevens die via de API binnenkomen standaard niet gebruikt om modellen te trainen, en worden ze maar beperkt bewaard. Controleer de actuele voorwaarden op anthropic.com, zeker als je DigiVoice voor professionele gesprekken gebruikt.</p>
   </section>
 
   <section>
@@ -56,6 +59,7 @@
       <li><strong>GitHub Pages</strong> (GitHub, Inc.) host de app.</li>
       <li><strong>Hugging Face</strong> levert eenmalig het spraakmodel (Whisper), na je toestemming. Er gaat geen audio of tekst naartoe.</li>
       <li><strong>Google</strong> verwerkt in Chrome de spraakherkenning als je kiest voor live meelezen, en bij memo’s en log-updates.</li>
+      <li><strong>Anthropic</strong> (Claude API) krijgt de tekst van een gesprek of memo, maar alleen als je zelf een AI-functie gebruikt met je eigen sleutel. Zie hierboven bij AI.</li>
     </ul>
     <p>DigiVoice gebruikt geen analytics, geen trackers, geen advertenties, geen cookies en geen externe lettertypen of scripts; de programmatuur voor het uitschrijven (transformers.js en ONNX Runtime) staat op de eigen server van de app. Hoe deze diensten met gegevens omgaan, staat in hun eigen privacyverklaringen.</p>
   </section>

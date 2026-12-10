@@ -1,4 +1,4 @@
-# Versie: fix-13
+# Versie: fix-14
 """Playwright-tests fix-12: uitschrijven tijdens de opname (PCM-vensters naar één worker-wachtrij),
 cross-origin-isolatie via de service worker, WebGPU→WASM-terugval, herstel na herladen.
 Whisper-worker gemockt (met vertraging). Nep-microfoon: toon uit een WAV-bestand.
@@ -101,7 +101,7 @@ try:
         check("cross-origin-isolatie via service worker (COOP/COEP) na eenmalig herladen", iso and pg.evaluate("typeof SharedArrayBuffer === 'function'"))
         hdr = pg.evaluate("fetch('./app.js').then(r => [r.headers.get('cross-origin-embedder-policy'), r.headers.get('cross-origin-opener-policy')])")
         check("eigen responses krijgen COEP credentialless + COOP same-origin", hdr == ["credentialless", "same-origin"], hdr)
-        check("versie fix-13", "fix-13" in pg.locator("#hdr").inner_text())
+        check("versie fix-14", "fix-14" in pg.locator("#hdr").inner_text())
         pg.locator(".modecard").nth(1).click()
         new_conv(pg); pg.wait_for_timeout(1000)
         check("opnamescherm: uitleg 'uitschrijven terwijl je praat' + wachtrijstatus", "terwijl je praat" in pg.locator("main").inner_text() and pg.locator("#trstatus").count() == 1)

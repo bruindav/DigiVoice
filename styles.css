@@ -1,4 +1,4 @@
-/* Versie: fix-13 */
+/* Versie: fix-14 */
 /* Versie: fix-9 – route 2 (PWA); geen externe fonts, systeemfont (schermen.md §5) */
 :root{color-scheme:light dark;
   --bg:light-dark(#FFFFFF,#121417);--surface:light-dark(#F3F5F7,#1E2227);--surface2:light-dark(#E8ECF0,#272C33);
@@ -21,7 +21,7 @@ svg.i{width:20px;height:20px;flex:none;vertical-align:middle}
 /* ---------- Header ---------- */
 header.app{position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--border)}
 .hbar{display:flex;align-items:center;gap:8px;min-height:var(--hdr);padding:0 8px 0 12px;max-width:1600px;margin:0 auto}
-.brand{font-weight:700;font-size:18px;white-space:nowrap}
+.brand{font-weight:700;font-size:18px;white-space:nowrap;min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}
 .ver{color:var(--muted);font-size:13px;white-space:nowrap}
 .demo-badge{background:var(--warn-bg);color:var(--text);border:1px solid var(--warn);font-weight:700;font-size:12px;padding:2px 8px;border-radius:999px;letter-spacing:.05em}
 .hspacer{flex:1}
@@ -264,9 +264,15 @@ table.slots tr.gap td{color:var(--muted)}
 .trstatus .trbar{flex:1 1 100%;margin:0}
 .trstatus.muted{background:transparent;padding:2px 0}
 .trstatus.err{border:1px solid var(--danger);background:var(--danger-soft)}
+.trstatus .trwake{flex:1 1 100%}
 .player{flex-wrap:nowrap;margin:8px 0 2px}
 .player input[type=range]{flex:1;min-width:80px;min-height:44px;accent-color:var(--accent)}
 .player #playtime{white-space:nowrap}
 .audiocard audio{width:100%;margin:8px 0 2px}
 #updbar .upd{max-width:1600px;margin:0 auto;padding:8px 12px;background:var(--accent-soft);border-bottom:2px solid var(--accent);display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .installcard{border:2px dashed var(--accent)}
+/* fix-14: AI (Claude) */
+#aitest.ok{color:var(--ok);font-weight:600}
+#aitest.err{color:var(--danger)}
+.instrfield textarea{width:100%;min-height:4.5em}
+.aiusage{margin:6px 0}

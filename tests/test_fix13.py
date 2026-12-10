@@ -1,4 +1,4 @@
-# Versie: fix-13
+# Versie: fix-14
 """Playwright-tests fix-13: uitschrijven houdt de opname bij (wachtrij ≤ 1), één statusregel in minuten,
 wake lock bij Start, speler toont de duur, technische details.
 
@@ -98,7 +98,7 @@ try:
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.clock.install()
         pg.goto(BASE); pg.wait_for_timeout(800); step(pg, 2000)
-        check("versie fix-13 in de header", "fix-13" in pg.locator("#hdr").inner_text())
+        check("versie fix-14 in de header", "fix-14" in pg.locator("#hdr").inner_text())
         pg.locator(".modecard").nth(1).click()
         pg.get_by_role("button", name="Nieuw gesprek").click()
         pg.locator(".sticky-bottom .check input").check()

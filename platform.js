@@ -1,5 +1,5 @@
-// Versie: fix-13
-// DigiVoice route 2 (PWA) – platform-adapters. Geen gebruikersdata, geen externe verbindingen.
+// Versie: fix-14
+// DigiVoice route 2 (PWA) – platform-adapters. Geen gebruikersdata. Enige externe verbinding: de Claude API (alleen met eigen sleutel, fix-14).
 // - Spraak: Web Speech API (webkitSpeechRecognition) met dezelfde interface als de artifact-capability `dictation`
 // - Service worker: registratie + melding bij een nieuwe versie
 // - Installeren: beforeinstallprompt
@@ -197,6 +197,82 @@ window.DVP = (() => {
     };
   }
 
+  /* ---------- Claude API (fix-14, besluit 36) ----------
+     Direct vanuit de browser naar api.anthropic.com met de eigen sleutel van de gebruiker. Streaming (SSE) via fetch.
+     De sleutel gaat alleen in de x-api-key-header; nooit in URL, console, DOM of logboek. Nooit automatisch herhalen. */
+  function makeClaudeApi(opts) {
+    const API = 'https://api.anthropic.com/v1/messages';
+    const statusCode = (st, msg) => st === 401 ? 'bad_key' : st === 403 ? 'forbidden' : st === 404 ? 'bad_model' : st === 413 ? 'too_large'
+      : st === 429 ? 'rate_limited' : (st === 529 || st === 503) ? 'overloaded' : st === 400 && /credit|balance|billing/i.test(msg) ? 'billing'
+      : st === 400 ? 'bad_request' : st >= 500 ? 'server' : 'http';
+    const typeCode = t => t === 'overloaded_error' ? 'overloaded' : t === 'rate_limit_error' ? 'rate_limited' : t === 'authentication_error' ? 'bad_key'
+      : t === 'permission_error' ? 'forbidden' : t === 'not_found_error' ? 'bad_model' : t === 'request_too_large' ? 'too_large' : 'server';
+    async function call(input, { signal, onText, tier, maxTokens } = {}) {
+      const key = String(opts.getKey() || '').trim();
+      if (!key) throw { code: 'no_key' };
+      const models = opts.models();
+      const model = tier === 'small' ? models.small : models.main;
+      const messages = typeof input === 'string' ? [{ role: 'user', content: input }]
+        : input.map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') }));
+      let res;
+      try {
+        res = await fetch(API, {
+          method: 'POST', signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+          headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
+          body: JSON.stringify({ model, max_tokens: maxTokens || 8000, stream: true, messages }),
+        });
+      } catch (e) {
+        if (e && e.name === 'AbortError') throw e;
+        throw { code: navigator.onLine === false ? 'offline' : 'network' };
+      }
+      if (!res.ok) {
+        let msg = '', type = '';
+        try { const j = await res.json(); msg = String((j && j.error && j.error.message) || ''); type = String((j && j.error && j.error.type) || ''); } catch (e) { /* geen JSON */ }
+        const code = statusCode(res.status, msg);
+        throw { code: code === 'http' && type ? typeCode(type) : code, status: res.status, message: msg.slice(0, 200) };
+      }
+      const usage = { model, input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+      let text = '', stop = null, buf = '';
+      const handle = block => {
+        let data = '';
+        for (const line of block.split('\n')) if (line.startsWith('data:')) data += line.slice(5).trim();
+        if (!data) return;
+        let ev; try { ev = JSON.parse(data); } catch (e) { return; }
+        if (ev.type === 'message_start' && ev.message && ev.message.usage) {
+          const u = ev.message.usage; usage.input = u.input_tokens || 0; usage.output = u.output_tokens || 0;
+          usage.cacheRead = u.cache_read_input_tokens || 0; usage.cacheWrite = u.cache_creation_input_tokens || 0;
+        } else if (ev.type === 'content_block_delta' && ev.delta && ev.delta.type === 'text_delta') {
+          text += ev.delta.text || ''; if (onText) { try { onText(text); } catch (e) { console.error(e); } }
+        } else if (ev.type === 'message_delta') {
+          if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason;
+          if (ev.usage && typeof ev.usage.output_tokens === 'number') usage.output = ev.usage.output_tokens;
+        } else if (ev.type === 'error') {
+          const t = ev.error && ev.error.type;
+          throw { code: typeCode(t), message: String((ev.error && ev.error.message) || '').slice(0, 200), partial: text };
+        }
+      };
+      if (!res.body || !res.body.getReader) {   // terugval zonder stream-ondersteuning
+        buf = await res.text(); buf.replace(/\r\n/g, '\n').split('\n\n').forEach(handle);
+      } else {
+        const reader = res.body.getReader(); const dec = new TextDecoder();
+        try {
+          for (;;) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += dec.decode(value, { stream: true }).replace(/\r\n/g, '\n');
+            let i; while ((i = buf.indexOf('\n\n')) >= 0) { const b = buf.slice(0, i); buf = buf.slice(i + 2); handle(b); }
+          }
+          if (buf.trim()) handle(buf);
+        } catch (e) {
+          if (e && (e.name === 'AbortError' || e.code)) throw e;
+          throw { code: navigator.onLine === false ? 'offline' : 'network', partial: text };
+        }
+      }
+      return { text, truncated: stop === 'max_tokens', usage };
+    }
+    return { call };
+  }
+
   /* ---------- Service worker ---------- */
   function registerSW(onUpdate, canReload) {
     if (!('serviceWorker' in navigator)) return;
@@ -236,5 +312,5 @@ window.DVP = (() => {
   async function estimate() { try { return navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate() : null; } catch (e) { return null; } }
   async function isPersisted() { try { return navigator.storage && navigator.storage.persisted ? await navigator.storage.persisted() : null; } catch (e) { return null; } }
 
-  return { makeWebSpeech, makeRecorder, registerSW, canInstall: () => !!deferred, onInstallChange: f => installListeners.push(f), promptInstall, standalone, persistStorage, isPersisted, estimate };
+  return { makeWebSpeech, makeRecorder, makeClaudeApi, registerSW, canInstall: () => !!deferred, onInstallChange: f => installListeners.push(f), promptInstall, standalone, persistStorage, isPersisted, estimate };
 })();

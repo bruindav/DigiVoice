@@ -1,4 +1,4 @@
-# Versie: fix-13
+# Versie: fix-14
 """Playwright-tests fix-11 (bijgewerkt fix-12/13: draait met "Uitschrijven tijdens opname" uit): opnemen (MediaRecorder) + lokaal uitschrijven (Whisper-worker gemockt).
 Chrome krijgt een nep-microfoon met een toon (--use-fake-device-for-media-stream + --use-file-for-fake-audio-capture).
 Start zelf een lokale server (python3 -m http.server).
@@ -74,10 +74,38 @@ def convs(pg):
 def audio_keys(pg):
     return pg.evaluate("""() => new Promise(res => { const r = indexedDB.open('digivoice', 1); r.onsuccess = () => { const g = r.result.transaction('kv').objectStore('kv').getAllKeys(IDBKeyRange.bound('audio:', 'audio:\\uffff')); g.onsuccess = () => res(g.result); }; })""")
 
+# fix-14: verslag via de (gemockte) Claude API in plaats van de oude testhaak _reportMade
+def sse_report():
+    ev = [{"type": "message_start", "message": {"id": "m", "type": "message", "role": "assistant", "model": "claude-sonnet-5-5", "content": [], "usage": {"input_tokens": 100, "output_tokens": 1}}},
+          {"type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": "## Besproken onderwerpen\nNiet besproken\n"}},
+          {"type": "message_delta", "delta": {"stop_reason": "end_turn"}, "usage": {"output_tokens": 10}}, {"type": "message_stop"}]
+    return "".join(f"data: {json.dumps(e)}\n\n" for e in ev)
+def fake_api(route):
+    if route.request.method == "OPTIONS": route.fulfill(status=204, headers={"access-control-allow-origin": "*", "access-control-allow-headers": "*"}); return
+    route.fulfill(status=200, headers={"access-control-allow-origin": "*", "content-type": "text/event-stream"}, body=sse_report())
+def set_key(pg, key):
+    pg.get_by_role("button", name="Privacy en instellingen", exact=False).click(); pg.wait_for_timeout(300)
+    if key: pg.fill("#aikey", key); pg.locator("#aisave").click()
+    else: pg.locator("#aiwipe").click()
+    pg.wait_for_timeout(200); pg.get_by_role("button", name="Terug", exact=True).first.click(); pg.wait_for_timeout(300)
+def make_report(pg):
+    pg.locator("#tab-verslag").click(); pg.wait_for_timeout(200)
+    pg.get_by_role("button", name=re.compile(r"^(Maak verslag|Opnieuw maken)$")).click(); pg.wait_for_timeout(300)
+    for _ in range(4):
+        if not pg.locator("dialog[open]").count(): break
+        t = pg.locator("dialog[open]").inner_text()
+        if "onbenoemde" in t: pg.get_by_role("button", name="Toch doorgaan").click()
+        elif "Opnieuw maken?" in t: pg.locator("dialog[open]").get_by_role("button", name="Opnieuw maken").click()
+        else: pg.get_by_role("button", name="Verstuur").click()
+        pg.wait_for_timeout(300)
+    pg.wait_for_timeout(800)
+    pg.locator("#tab-transcript").click(); pg.wait_for_timeout(300)
+
 try:
     with sync_playwright() as p:
         browser = launch(p)
         ctx = browser.new_context(viewport={"width": 412, "height": 900}, accept_downloads=True)
+        ctx.route("https://api.anthropic.com/**", fake_api)
         ctx.grant_permissions(["microphone"], origin=BASE.rstrip("/"))
         ctx.add_init_script(FAKE_WORKER)
         ctx.add_init_script("localStorage.getItem('digivoice.spraakmodel') || localStorage.setItem('digivoice.spraakmodel', JSON.stringify({ liveTr: false }))")   # fix-12: test het fix-11-gedrag (uitschrijven na Stop)
@@ -85,7 +113,7 @@ try:
         pg.on("console", lambda m: (csp.append(m.text) if CSP_RE.search(m.text) else None, errs.append(m.text) if m.type == "error" else None))
         pg.on("pageerror", lambda e: errs.append(str(e)))
         pg.goto(BASE); pg.wait_for_timeout(1000)
-        check("versie fix-13", "fix-13" in pg.locator("#hdr").inner_text())
+        check("versie fix-14", "fix-14" in pg.locator("#hdr").inner_text())
         pg.locator(".modecard").nth(1).click()
         pg.get_by_role("button", name="Nieuw gesprek").click()
         pg.locator("details.more summary").click()
@@ -144,10 +172,10 @@ try:
         check("download audio (.webm)", dl.value.suggested_filename.endswith(".webm") and "audio" in dl.value.suggested_filename, dl.value.suggested_filename)
         # besluit 33: pin houdt audio vast; zonder pin weg zodra transcript + verslag klaar zijn
         pg.get_by_role("button", name="Audio bewaren").click()
-        pg.evaluate("window.__digivoice._reportMade()"); pg.wait_for_timeout(500)
+        set_key(pg, "sk-ant-test-fix11"); make_report(pg)
         check("met 'Audio bewaren' blijft audio na verslag", len(audio_keys(pg)) >= 2 and pg.locator(".audiocard").count() == 1)
         pg.get_by_role("button", name="Niet meer bewaren").click()
-        pg.evaluate("window.__digivoice._reportMade()"); pg.wait_for_timeout(800)
+        make_report(pg); set_key(pg, "")
         check("zonder pin: audio automatisch verwijderd na transcript + verslag, transcript blijft", len(audio_keys(pg)) == 0 and pg.locator(".audiocard").count() == 0
               and "Audio automatisch verwijderd" in pg.locator("#toasts").inner_text() and "Deel 2 zin 1." in pg.locator("#tlist").inner_text())
         # tweede gesprek: onderbreking (app op achtergrond) → nieuw audiodeel; handmatig verwijderen
@@ -190,7 +218,7 @@ try:
         pg.goto(BASE); pg.wait_for_timeout(500)
         pg.evaluate("navigator.serviceWorker.ready.then(() => true)"); pg.reload(); pg.wait_for_timeout(800)
         ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(1000)
-        check("offline: app opent", "fix-13" in pg.locator("#hdr").inner_text())
+        check("offline: app opent", "fix-14" in pg.locator("#hdr").inner_text())
         pg.locator(".modecard").nth(1).click()
         pg.get_by_role("button", name="Nieuw gesprek").click()
         pg.locator(".sticky-bottom .check input").check()
